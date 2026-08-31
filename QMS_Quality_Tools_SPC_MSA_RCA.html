@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QMS Quality Tools — SPC, MSA & RCA</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'sans-serif'] },
+      colors: {
+        navy: { 900: '#0f172a', 800: '#1e293b', 700: '#334155', 600: '#475569', 500: '#64748b', 400: '#94a3b8', 300: '#cbd5e1', 200: '#e2e8f0', 100: '#f1f5f9' },
+        qblue: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8' },
+        qgreen: { 50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d' },
+        qamber: { 50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309' },
+        qred: { 50: '#fef2f2', 100: '#fee2e2', 200: '#fecaca', 300: '#fca5a5', 400: '#f87171', 500: '#ef4444', 600: '#dc2626', 700: '#b91c1c' }
+      }
+    }
+  }
+};
+</script>
+<style>
+* { box-sizing: border-box; }
+body { background: #0f172a; color: #e2e8f0; font-family: 'Inter', sans-serif; margin: 0; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #1e293b; }
+::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+input[type="number"], input[type="text"], input[type="date"], textarea, select {
+  background: #334155; border: 1px solid #475569; color: #e2e8f0; border-radius: 0.5rem;
+  padding: 0.4rem 0.6rem; font-size: 0.8rem; font-family: 'Inter', sans-serif; transition: border-color 0.2s;
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
+.card { background: #1e293b; border-radius: 1rem; padding: 1.25rem; }
+.btn { padding: 0.5rem 1rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.8rem; cursor: pointer; border: none; transition: all 0.2s; }
+.btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-blue { background: #3b82f6; color: white; }
+.btn-green { background: #22c55e; color: white; }
+.btn-amber { background: #f59e0b; color: #1e293b; }
+.btn-red { background: #ef4444; color: white; }
+.btn-ghost { background: #334155; color: #cbd5e1; }
+.sidebar-tab { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.78rem; font-weight: 500; color: #94a3b8; transition: all 0.2s; border: none; background: transparent; width: 100%; text-align: left; }
+.sidebar-tab:hover { background: #334155; color: #e2e8f0; }
+.sidebar-tab.active-blue { background: rgba(59,130,246,0.15); color: #60a5fa; border-left: 3px solid #3b82f6; }
+.sidebar-tab.active-amber { background: rgba(245,158,11,0.15); color: #fbbf24; border-left: 3px solid #f59e0b; }
+.sidebar-tab.active-green { background: rgba(34,197,94,0.15); color: #4ade80; border-left: 3px solid #22c55e; }
+.pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.65rem 1.4rem; border-radius: 9999px; cursor: pointer; font-weight: 600; font-size: 0.85rem; border: 2px solid transparent; transition: all 0.25s; }
+.pill.active { transform: scale(1.03); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+.pill-blue { background: rgba(59,130,246,0.15); color: #60a5fa; border-color: rgba(59,130,246,0.3); }
+.pill-blue.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+.pill-amber { background: rgba(245,158,11,0.15); color: #fbbf24; border-color: rgba(245,158,11,0.3); }
+.pill-amber.active { background: #f59e0b; color: #1e293b; border-color: #f59e0b; }
+.pill-green { background: rgba(34,197,94,0.15); color: #4ade80; border-color: rgba(34,197,94,0.3); }
+.pill-green.active { background: #22c55e; color: white; border-color: #22c55e; }
+.stat-box { background: #334155; border-radius: 0.5rem; padding: 0.75rem; text-align: center; }
+.stat-box .label { font-size: 0.65rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
+.stat-box .value { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 0.15rem; }
+.badge { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 600; }
+.badge-green { background: rgba(34,197,94,0.2); color: #4ade80; }
+.badge-amber { background: rgba(245,158,11,0.2); color: #fbbf24; }
+.badge-red { background: rgba(239,68,68,0.2); color: #f87171; }
+.badge-blue { background: rgba(59,130,246,0.2); color: #60a5fa; }
+.badge-purple { background: rgba(168,85,247,0.2); color: #c084fc; }
+.tooltip-icon { position: relative; display: inline-flex; cursor: help; }
+.tooltip-icon:hover .tooltip-text { opacity: 1; pointer-events: auto; }
+.tooltip-text { position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%); background: #1e293b; color: #cbd5e1; padding: 0.5rem 0.75rem; border-radius: 0.5rem; font-size: 0.7rem; white-space: nowrap; max-width: 250px; white-space: normal; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50; border: 1px solid #475569; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.data-input { width: 65px; text-align: center; padding: 0.3rem; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+table.data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+table.data-table th { background: #334155; padding: 0.5rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; font-weight: 600; border-bottom: 2px solid #475569; position: sticky; top: 0; }
+table.data-table td { padding: 0.35rem 0.3rem; font-size: 0.78rem; border-bottom: 1px solid rgba(71,85,105,0.3); }
+.fishbone-canvas { background: #1e293b; border-radius: 0.75rem; border: 1px solid #334155; }
+@media print { body { background: white; color: black; } .no-print { display: none !important; } .card { background: white; border: 1px solid #ddd; } }
+.fade-in { animation: fadeIn 0.3s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.mobile-sidebar { display: none; }
+@media (max-width: 767px) {
+  .desktop-sidebar { display: none; }
+  .mobile-sidebar { display: flex; }
+}
+</style>
+</head>
+<body data-id="0" class="min-h-screen flex flex-col">
+<app-icon data-id="1" hidden data-icon="gauge" data-palette="Blue"></app-icon>
+
+<!-- HEADER -->
+<header data-id="2" class="bg-navy-800 border-b border-navy-700 px-4 md:px-6 py-4">
+  <div data-id="3" class="max-w-[1600px] mx-auto">
+    <div data-id="4" class="flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div data-id="5" class="text-center sm:text-left">
+        <h1 data-id="6" class="text-xl md:text-2xl font-bold text-white tracking-tight">QMS Quality Tools Suite</h1>
+        <p data-id="7" class="text-xs text-navy-400 font-medium tracking-widest uppercase mt-0.5">SPC · MSA · RCA</p>
+      </div>
+      <div data-id="8" class="flex gap-2 flex-wrap justify-center" id="suite-pills">
+        <button data-id="9" class="pill pill-blue active" data-suite="spc"><i data-id="10" data-lucide="bar-chart-3" class="w-4 h-4"></i> SPC Tools</button>
+        <button data-id="11" class="pill pill-amber" data-suite="msa"><i data-id="12" data-lucide="ruler" class="w-4 h-4"></i> MSA Tools</button>
+        <button data-id="13" class="pill pill-green" data-suite="rca"><i data-id="14" data-lucide="search" class="w-4 h-4"></i> RCA Tools</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main data-id="15" class="flex-1 max-w-[1600px] mx-auto w-full px-3 md:px-6 py-4">
+  <!-- SPC SUITE -->
+  <div data-id="16" id="suite-spc" class="suite-panel fade-in">
+    <div data-id="17" class="flex gap-4">
+      <!-- Sidebar -->
+      <aside data-id="18" class="desktop-sidebar w-48 flex-shrink-0">
+        <nav data-id="19" class="card p-2 flex flex-col gap-1 sticky top-4" id="spc-sidebar">
+          <button data-id="20" class="sidebar-tab active-blue" data-tab="xbar-r"><i data-id="21" data-lucide="line-chart" class="w-4 h-4"></i>X̄-R Chart</button>
+          <button data-id="22" class="sidebar-tab" data-tab="xbar-s"><i data-id="23" data-lucide="line-chart" class="w-4 h-4"></i>X̄-S Chart</button>
+          <button data-id="24" class="sidebar-tab" data-tab="imr"><i data-id="25" data-lucide="trending-up" class="w-4 h-4"></i>I-MR Chart</button>
+          <button data-id="26" class="sidebar-tab" data-tab="pchart"><i data-id="27" data-lucide="percent" class="w-4 h-4"></i>P Chart</button>
+          <button data-id="28" class="sidebar-tab" data-tab="cchart"><i data-id="29" data-lucide="hash" class="w-4 h-4"></i>C Chart</button>
+          <button data-id="30" class="sidebar-tab" data-tab="cpk"><i data-id="31" data-lucide="calculator" class="w-4 h-4"></i>Cp/Cpk Calc</button>
+        </nav>
+      </aside>
+      <!-- Mobile sidebar -->
+      <div data-id="32" class="mobile-sidebar w-full overflow-x-auto mb-3 -mt-1">
+        <div data-id="33" class="flex gap-1 pb-1" id="spc-mobile-tabs">
+          <button data-id="34" class="sidebar-tab active-blue whitespace-nowrap" data-tab="xbar-r">X̄-R</button>
+          <button data-id="35" class="sidebar-tab whitespace-nowrap" data-tab="xbar-s">X̄-S</button>
+          <button data-id="36" class="sidebar-tab whitespace-nowrap" data-tab="imr">I-MR</button>
+          <button data-id="37" class="sidebar-tab whitespace-nowrap" data-tab="pchart">P</button>
+          <button data-id="38" class="sidebar-tab whitespace-nowrap" data-tab="cchart">C</button>
+          <button data-id="39" class="sidebar-tab whitespace-nowrap" data-tab="cpk">Cp/Cpk</button>
+        </div>
+      </div>
+      <!-- Content -->
+      <div data-id="40" class="flex-1 min-w-0">
+        <!-- X-BAR R TAB -->
+        <div data-id="41" id="tab-xbar-r" class="tab-content-spc fade-in">
+          <div data-id="42" class="card mb-4">
+            <div data-id="43" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="44" class="text-lg font-bold text-qblue-400 flex items-center gap-2"><i data-id="45" data-lucide="line-chart" class="w-5 h-5"></i> X̄-R Control Chart</h2>
+              <div data-id="46" class="flex gap-2">
+                <button data-id="47" class="btn btn-ghost text-xs" id="xbarr-clear"><i data-id="48" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+                <button data-id="49" class="btn btn-ghost text-xs" id="xbarr-print"><i data-id="50" data-lucide="printer" class="w-3 h-3"></i> Print</button>
+              </div>
+            </div>
+            <div data-id="51" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-4">
+              <div data-id="52"><label data-id="53" class="text-xs text-navy-400 block mb-1">Part/Process</label><input data-id="54" type="text" id="xbarr-name" class="w-full" placeholder="Part name"></div>
+              <div data-id="55"><label data-id="56" class="text-xs text-navy-400 block mb-1">Subgroup Size (n)</label><input data-id="57" type="number" id="xbarr-n" class="w-full" min="2" max="10" value="5"></div>
+              <div data-id="58"><label data-id="59" class="text-xs text-navy-400 block mb-1"># Subgroups</label><input data-id="60" type="number" id="xbarr-k" class="w-full" min="2" max="25" value="20"></div>
+              <div data-id="61"><label data-id="62" class="text-xs text-navy-400 block mb-1">Spec LSL</label><input data-id="63" type="number" id="xbarr-lsl" class="w-full" step="any" placeholder="Optional"></div>
+              <div data-id="64"><label data-id="65" class="text-xs text-navy-400 block mb-1">Spec USL</label><input data-id="66" type="number" id="xbarr-usl" class="w-full" step="any" placeholder="Optional"></div>
+              <div data-id="67" class="flex items-end"><button data-id="68" class="btn btn-blue w-full" id="xbarr-calc"><i data-id="69" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate</button></div>
+            </div>
+            <div data-id="70" class="overflow-x-auto max-h-[400px] overflow-y-auto mb-4" id="xbarr-table-wrap"></div>
+          </div>
+          <div data-id="71" id="xbarr-results" class="hidden">
+            <div data-id="72" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div data-id="73" class="card"><h3 data-id="74" class="text-sm font-semibold text-qblue-400 mb-2">X̄ Chart Statistics</h3><div data-id="75" class="grid grid-cols-3 gap-2" id="xbarr-xstats"></div></div>
+              <div data-id="76" class="card"><h3 data-id="77" class="text-sm font-semibold text-qblue-400 mb-2">R Chart Statistics</h3><div data-id="78" class="grid grid-cols-3 gap-2" id="xbarr-rstats"></div></div>
+            </div>
+            <div data-id="79" class="card mb-4">
+              <h3 data-id="80" class="text-sm font-semibold text-navy-400 mb-2">Control Constants Reference (A2, D3, D4)</h3>
+              <div data-id="81" class="overflow-x-auto"><table data-id="82" class="data-table text-xs"><thead data-id="83"><tr data-id="84"><th data-id="85">n</th><th data-id="86">A2</th><th data-id="87">D3</th><th data-id="88">D4</th></tr></thead><tbody data-id="89" id="xbarr-constants"></tbody></table></div>
+            </div>
+            <div data-id="90" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+              <div data-id="91" class="card"><h3 data-id="92" class="text-sm font-semibold text-qblue-400 mb-2">X̄ Chart</h3><div data-id="93" class="relative h-64"><canvas data-id="94" id="xbarr-xchart"></canvas></div></div>
+              <div data-id="95" class="card"><h3 data-id="96" class="text-sm font-semibold text-qblue-400 mb-2">R Chart</h3><div data-id="97" class="relative h-64"><canvas data-id="98" id="xbarr-rchart"></canvas></div></div>
+            </div>
+            <div data-id="99" class="card mb-4"><h3 data-id="100" class="text-sm font-semibold text-qred-400 mb-2"><i data-id="101" data-lucide="alert-triangle" class="w-4 h-4 inline"></i> Western Electric Rules Violations</h3><div data-id="102" id="xbarr-violations" class="text-sm"></div></div>
+            <div data-id="103" id="xbarr-capability" class="card mb-4 hidden"><h3 data-id="104" class="text-sm font-semibold text-qgreen-400 mb-2">Process Capability</h3><div data-id="105" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2" id="xbarr-cpstats"></div></div>
+          </div>
+        </div>
+
+        <!-- X-BAR S TAB -->
+        <div data-id="106" id="tab-xbar-s" class="tab-content-spc hidden">
+          <div data-id="107" class="card mb-4">
+            <div data-id="108" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="109" class="text-lg font-bold text-qblue-400 flex items-center gap-2"><i data-id="110" data-lucide="line-chart" class="w-5 h-5"></i> X̄-S Control Chart</h2>
+              <div data-id="111" class="flex gap-2">
+                <button data-id="112" class="btn btn-ghost text-xs" id="xbars-clear"><i data-id="113" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+                <button data-id="114" class="btn btn-ghost text-xs" id="xbars-print"><i data-id="115" data-lucide="printer" class="w-3 h-3"></i> Print</button>
+              </div>
+            </div>
+            <div data-id="116" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-4">
+              <div data-id="117"><label data-id="118" class="text-xs text-navy-400 block mb-1">Part/Process</label><input data-id="119" type="text" id="xbars-name" class="w-full" placeholder="Part name"></div>
+              <div data-id="120"><label data-id="121" class="text-xs text-navy-400 block mb-1">Subgroup Size (n)</label><input data-id="122" type="number" id="xbars-n" class="w-full" min="2" max="25" value="5"></div>
+              <div data-id="123"><label data-id="124" class="text-xs text-navy-400 block mb-1"># Subgroups</label><input data-id="125" type="number" id="xbars-k" class="w-full" min="2" max="25" value="20"></div>
+              <div data-id="126"><label data-id="127" class="text-xs text-navy-400 block mb-1">Spec LSL</label><input data-id="128" type="number" id="xbars-lsl" class="w-full" step="any" placeholder="Optional"></div>
+              <div data-id="129"><label data-id="130" class="text-xs text-navy-400 block mb-1">Spec USL</label><input data-id="131" type="number" id="xbars-usl" class="w-full" step="any" placeholder="Optional"></div>
+              <div data-id="132" class="flex items-end"><button data-id="133" class="btn btn-blue w-full" id="xbars-calc"><i data-id="134" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate</button></div>
+            </div>
+            <div data-id="135" class="overflow-x-auto max-h-[400px] overflow-y-auto mb-4" id="xbars-table-wrap"></div>
+          </div>
+          <div data-id="136" id="xbars-results" class="hidden">
+            <div data-id="137" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div data-id="138" class="card"><h3 data-id="139" class="text-sm font-semibold text-qblue-400 mb-2">X̄ Chart Statistics</h3><div data-id="140" class="grid grid-cols-3 gap-2" id="xbars-xstats"></div></div>
+              <div data-id="141" class="card"><h3 data-id="142" class="text-sm font-semibold text-qblue-400 mb-2">S Chart Statistics</h3><div data-id="143" class="grid grid-cols-3 gap-2" id="xbars-sstats"></div></div>
+            </div>
+            <div data-id="144" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+              <div data-id="145" class="card"><h3 data-id="146" class="text-sm font-semibold text-qblue-400 mb-2">X̄ Chart</h3><div data-id="147" class="relative h-64"><canvas data-id="148" id="xbars-xchart"></canvas></div></div>
+              <div data-id="149" class="card"><h3 data-id="150" class="text-sm font-semibold text-qblue-400 mb-2">S Chart</h3><div data-id="151" class="relative h-64"><canvas data-id="152" id="xbars-schart"></canvas></div></div>
+            </div>
+            <div data-id="153" class="card mb-4"><h3 data-id="154" class="text-sm font-semibold text-qred-400 mb-2">Western Electric Rules Violations</h3><div data-id="155" id="xbars-violations" class="text-sm"></div></div>
+          </div>
+        </div>
+
+        <!-- I-MR TAB -->
+        <div data-id="156" id="tab-imr" class="tab-content-spc hidden">
+          <div data-id="157" class="card mb-4">
+            <div data-id="158" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="159" class="text-lg font-bold text-qblue-400 flex items-center gap-2"><i data-id="160" data-lucide="trending-up" class="w-5 h-5"></i> I-MR Control Chart</h2>
+              <div data-id="161" class="flex gap-2">
+                <button data-id="162" class="btn btn-ghost text-xs" id="imr-clear"><i data-id="163" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+                <button data-id="164" class="btn btn-ghost text-xs" id="imr-print"><i data-id="165" data-lucide="printer" class="w-3 h-3"></i> Print</button>
+              </div>
+            </div>
+            <div data-id="166" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+              <div data-id="167"><label data-id="168" class="text-xs text-navy-400 block mb-1">Part/Process</label><input data-id="169" type="text" id="imr-name" class="w-full" placeholder="Part name"></div>
+              <div data-id="170"><label data-id="171" class="text-xs text-navy-400 block mb-1">Spec LSL</label><input data-id="172" type="number" id="imr-lsl" class="w-full" step="any" placeholder="Optional"></div>
+              <div data-id="173"><label data-id="174" class="text-xs text-navy-400 block mb-1">Spec USL</label><input data-id="175" type="number" id="imr-usl" class="w-full" step="any" placeholder="Optional"></div>
+              <div data-id="176" class="flex items-end"><button data-id="177" class="btn btn-blue w-full" id="imr-calc"><i data-id="178" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate</button></div>
+            </div>
+            <div data-id="179" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div data-id="180"><label data-id="181" class="text-xs text-navy-400 block mb-1">Individual Measurements (one per line or comma-separated)</label><textarea data-id="182" id="imr-data" rows="8" class="w-full text-xs" placeholder="10.2&#10;10.5&#10;9.8&#10;..."></textarea></div>
+              <div data-id="183"><label data-id="184" class="text-xs text-navy-400 block mb-1">Labels (optional, one per line)</label><textarea data-id="185" id="imr-labels" rows="8" class="w-full text-xs" placeholder="Part 1&#10;Part 2&#10;..."></textarea></div>
+            </div>
+          </div>
+          <div data-id="186" id="imr-results" class="hidden">
+            <div data-id="187" class="card mb-4"><div data-id="188" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2" id="imr-stats"></div></div>
+            <div data-id="189" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+              <div data-id="190" class="card"><h3 data-id="191" class="text-sm font-semibold text-qblue-400 mb-2">Individuals Chart</h3><div data-id="192" class="relative h-64"><canvas data-id="193" id="imr-ichart"></canvas></div></div>
+              <div data-id="194" class="card"><h3 data-id="195" class="text-sm font-semibold text-qblue-400 mb-2">Moving Range Chart</h3><div data-id="196" class="relative h-64"><canvas data-id="197" id="imr-mrchart"></canvas></div></div>
+            </div>
+            <div data-id="198" class="card mb-4"><h3 data-id="199" class="text-sm font-semibold text-qred-400 mb-2">Violations</h3><div data-id="200" id="imr-violations" class="text-sm"></div></div>
+            <div data-id="201" id="imr-capability" class="card mb-4 hidden"><h3 data-id="202" class="text-sm font-semibold text-qgreen-400 mb-2">Process Capability</h3><div data-id="203" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2" id="imr-cpstats"></div></div>
+          </div>
+        </div>
+
+        <!-- P CHART TAB -->
+        <div data-id="204" id="tab-pchart" class="tab-content-spc hidden">
+          <div data-id="205" class="card mb-4">
+            <div data-id="206" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="207" class="text-lg font-bold text-qblue-400 flex items-center gap-2"><i data-id="208" data-lucide="percent" class="w-5 h-5"></i> P Chart (Proportion Nonconforming)</h2>
+              <div data-id="209" class="flex gap-2">
+                <button data-id="210" class="btn btn-ghost text-xs" id="pchart-clear"><i data-id="211" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+              </div>
+            </div>
+            <p data-id="212" class="text-xs text-navy-400 mb-3">Enter sample size and number nonconforming for each subgroup.</p>
+            <div data-id="213" class="overflow-x-auto max-h-[400px] overflow-y-auto mb-3" id="pchart-table-wrap">
+              <table data-id="214" class="data-table"><thead data-id="215"><tr data-id="216"><th data-id="217">Sub#</th><th data-id="218">Sample Size (nᵢ)</th><th data-id="219"># Nonconforming</th><th data-id="220">pᵢ</th></tr></thead><tbody data-id="221" id="pchart-tbody"></tbody></table>
+            </div>
+            <div data-id="222" class="flex gap-2">
+              <button data-id="223" class="btn btn-ghost text-xs" id="pchart-addrow"><i data-id="224" data-lucide="plus" class="w-3 h-3"></i> Add Row</button>
+              <button data-id="225" class="btn btn-blue" id="pchart-calc"><i data-id="226" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate</button>
+            </div>
+          </div>
+          <div data-id="227" id="pchart-results" class="hidden">
+            <div data-id="228" class="card mb-4"><div data-id="229" class="grid grid-cols-2 md:grid-cols-4 gap-2" id="pchart-stats"></div></div>
+            <div data-id="230" class="card mb-4"><h3 data-id="231" class="text-sm font-semibold text-qblue-400 mb-2">P Chart</h3><div data-id="232" class="relative h-72"><canvas data-id="233" id="pchart-chart"></canvas></div></div>
+          </div>
+        </div>
+
+        <!-- C CHART TAB -->
+        <div data-id="234" id="tab-cchart" class="tab-content-spc hidden">
+          <div data-id="235" class="card mb-4">
+            <div data-id="236" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="237" class="text-lg font-bold text-qblue-400 flex items-center gap-2"><i data-id="238" data-lucide="hash" class="w-5 h-5"></i> C Chart (Count of Defects)</h2>
+              <div data-id="239" class="flex gap-2">
+                <button data-id="240" class="btn btn-ghost text-xs" id="cchart-clear"><i data-id="241" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+              </div>
+            </div>
+            <p data-id="242" class="text-xs text-navy-400 mb-3">Enter defect count for each subgroup (constant area of opportunity).</p>
+            <div data-id="243" class="overflow-x-auto max-h-[350px] overflow-y-auto mb-3" id="cchart-table-wrap">
+              <table data-id="244" class="data-table"><thead data-id="245"><tr data-id="246"><th data-id="247">Sub#</th><th data-id="248">Count (cᵢ)</th></tr></thead><tbody data-id="249" id="cchart-tbody"></tbody></table>
+            </div>
+            <div data-id="250" class="flex gap-2">
+              <button data-id="251" class="btn btn-ghost text-xs" id="cchart-addrow"><i data-id="252" data-lucide="plus" class="w-3 h-3"></i> Add Row</button>
+              <button data-id="253" class="btn btn-blue" id="cchart-calc"><i data-id="254" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate</button>
+            </div>
+          </div>
+          <div data-id="255" id="cchart-results" class="hidden">
+            <div data-id="256" class="card mb-4"><div data-id="257" class="grid grid-cols-3 gap-2" id="cchart-stats"></div></div>
+            <div data-id="258" class="card mb-4"><h3 data-id="259" class="text-sm font-semibold text-qblue-400 mb-2">C Chart</h3><div data-id="260" class="relative h-72"><canvas data-id="261" id="cchart-chart"></canvas></div></div>
+          </div>
+        </div>
+
+        <!-- Cp/Cpk CALCULATOR TAB -->
+        <div data-id="262" id="tab-cpk" class="tab-content-spc hidden">
+          <div data-id="263" class="card mb-4">
+            <div data-id="264" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="265" class="text-lg font-bold text-qblue-400 flex items-center gap-2"><i data-id="266" data-lucide="calculator" class="w-5 h-5"></i> Cp / Cpk Process Capability Calculator</h2>
+              <button data-id="267" class="btn btn-ghost text-xs" id="cpk-clear"><i data-id="268" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+            </div>
+            <div data-id="269" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div data-id="270" class="card bg-navy-700">
+                <h3 data-id="271" class="text-sm font-semibold text-qblue-300 mb-2">Mode A — From Raw Data</h3>
+                <label data-id="272" class="text-xs text-navy-400 block mb-1">Measurements (comma-separated)</label>
+                <textarea data-id="273" id="cpk-raw" rows="5" class="w-full text-xs" placeholder="10.2, 10.5, 9.8, 10.1, ..."></textarea>
+              </div>
+              <div data-id="274" class="card bg-navy-700">
+                <h3 data-id="275" class="text-sm font-semibold text-qblue-300 mb-2">Mode B — From Statistics</h3>
+                <div data-id="276" class="grid grid-cols-3 gap-2">
+                  <div data-id="277"><label data-id="278" class="text-xs text-navy-400 block mb-1">Mean (X̄)</label><input data-id="279" type="number" id="cpk-mean" class="w-full" step="any"></div>
+                  <div data-id="280"><label data-id="281" class="text-xs text-navy-400 block mb-1">Std Dev (σ)</label><input data-id="282" type="number" id="cpk-sigma" class="w-full" step="any"></div>
+                  <div data-id="283"><label data-id="284" class="text-xs text-navy-400 block mb-1">n</label><input data-id="285" type="number" id="cpk-n" class="w-full" min="2"></div>
+                </div>
+              </div>
+            </div>
+            <div data-id="286" class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+              <div data-id="287"><label data-id="288" class="text-xs text-navy-400 block mb-1">LSL</label><input data-id="289" type="number" id="cpk-lsl" class="w-full" step="any"></div>
+              <div data-id="290"><label data-id="291" class="text-xs text-navy-400 block mb-1">USL</label><input data-id="292" type="number" id="cpk-usl" class="w-full" step="any"></div>
+              <div data-id="293"><label data-id="294" class="text-xs text-navy-400 block mb-1">Target (opt.)</label><input data-id="295" type="number" id="cpk-target" class="w-full" step="any" placeholder="Optional"></div>
+            </div>
+            <button data-id="296" class="btn btn-blue" id="cpk-calc"><i data-id="297" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate Capability</button>
+          </div>
+          <div data-id="298" id="cpk-results" class="hidden">
+            <div data-id="299" class="card mb-4"><h3 data-id="300" class="text-sm font-semibold text-qblue-400 mb-3">Process Statistics</h3><div data-id="301" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2" id="cpk-procstats"></div></div>
+            <div data-id="302" class="card mb-4"><h3 data-id="303" class="text-sm font-semibold text-qblue-400 mb-3">Capability Indices</h3><div data-id="304" class="overflow-x-auto" id="cpk-indices"></div></div>
+            <div data-id="305" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+              <div data-id="306" class="card"><h3 data-id="307" class="text-sm font-semibold text-qblue-400 mb-2">Normal Distribution</h3><div data-id="308" class="relative h-64"><canvas data-id="309" id="cpk-bellcurve"></canvas></div></div>
+              <div data-id="310" class="card"><h3 data-id="311" class="text-sm font-semibold text-qblue-400 mb-2">Histogram</h3><div data-id="312" class="relative h-64"><canvas data-id="313" id="cpk-histogram"></canvas></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MSA SUITE -->
+  <div data-id="314" id="suite-msa" class="suite-panel hidden">
+    <div data-id="315" class="flex gap-4">
+      <aside data-id="316" class="desktop-sidebar w-48 flex-shrink-0">
+        <nav data-id="317" class="card p-2 flex flex-col gap-1 sticky top-4" id="msa-sidebar">
+          <button data-id="318" class="sidebar-tab active-amber" data-tab="grr-ar"><i data-id="319" data-lucide="ruler" class="w-4 h-4"></i>GR&R Avg/Range</button>
+          <button data-id="320" class="sidebar-tab" data-tab="grr-anova"><i data-id="321" data-lucide="table" class="w-4 h-4"></i>GR&R ANOVA</button>
+          <button data-id="322" class="sidebar-tab" data-tab="bias"><i data-id="323" data-lucide="crosshair" class="w-4 h-4"></i>Bias Study</button>
+          <button data-id="324" class="sidebar-tab" data-tab="linearity"><i data-id="325" data-lucide="move-diagonal" class="w-4 h-4"></i>Linearity Study</button>
+        </nav>
+      </aside>
+      <div data-id="326" class="mobile-sidebar w-full overflow-x-auto mb-3 -mt-1">
+        <div data-id="327" class="flex gap-1 pb-1" id="msa-mobile-tabs">
+          <button data-id="328" class="sidebar-tab active-amber whitespace-nowrap" data-tab="grr-ar">GR&R A/R</button>
+          <button data-id="329" class="sidebar-tab whitespace-nowrap" data-tab="grr-anova">GR&R ANOVA</button>
+          <button data-id="330" class="sidebar-tab whitespace-nowrap" data-tab="bias">Bias</button>
+          <button data-id="331" class="sidebar-tab whitespace-nowrap" data-tab="linearity">Linearity</button>
+        </div>
+      </div>
+      <div data-id="332" class="flex-1 min-w-0">
+        <!-- GRR AVG RANGE -->
+        <div data-id="333" id="tab-grr-ar" class="tab-content-msa fade-in">
+          <div data-id="334" class="card mb-4">
+            <div data-id="335" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="336" class="text-lg font-bold text-qamber-400 flex items-center gap-2"><i data-id="337" data-lucide="ruler" class="w-5 h-5"></i> Gauge R&R — Average & Range Method</h2>
+              <div data-id="338" class="flex gap-2">
+                <button data-id="339" class="btn btn-ghost text-xs" id="grr-clear"><i data-id="340" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+              </div>
+            </div>
+            <div data-id="341" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+              <div data-id="342"><label data-id="343" class="text-xs text-navy-400 block mb-1">Parts</label><input data-id="344" type="number" id="grr-parts" class="w-full" min="2" max="15" value="10"></div>
+              <div data-id="345"><label data-id="346" class="text-xs text-navy-400 block mb-1">Operators</label><input data-id="347" type="number" id="grr-ops" class="w-full" min="2" max="3" value="3"></div>
+              <div data-id="348"><label data-id="349" class="text-xs text-navy-400 block mb-1">Trials</label><input data-id="350" type="number" id="grr-trials" class="w-full" min="2" max="3" value="2"></div>
+              <div data-id="351"><label data-id="352" class="text-xs text-navy-400 block mb-1">Tolerance (USL-LSL)</label><input data-id="353" type="number" id="grr-tol" class="w-full" step="any" placeholder="Optional"></div>
+            </div>
+            <button data-id="354" class="btn btn-ghost text-xs mb-3" id="grr-gen-table"><i data-id="355" data-lucide="table" class="w-3 h-3"></i> Generate Data Entry Table</button>
+            <div data-id="356" class="overflow-x-auto max-h-[400px] overflow-y-auto mb-3" id="grr-table-wrap"></div>
+            <button data-id="357" class="btn btn-amber" id="grr-calc"><i data-id="358" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate Gauge R&R</button>
+          </div>
+          <div data-id="359" id="grr-results" class="hidden">
+            <div data-id="360" class="card mb-4"><h3 data-id="361" class="text-sm font-semibold text-qamber-400 mb-3">Results Summary</h3><div data-id="362" class="overflow-x-auto" id="grr-summary"></div></div>
+            <div data-id="363" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div data-id="364" class="card"><div data-id="365" class="text-center" id="grr-verdict"></div></div>
+              <div data-id="366" class="card"><div data-id="367" class="text-center" id="grr-ndc"></div></div>
+            </div>
+            <div data-id="368" class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+              <div data-id="369" class="card"><h3 data-id="370" class="text-sm font-semibold text-qamber-400 mb-2">Variance Components</h3><div data-id="371" class="relative h-56"><canvas data-id="372" id="grr-bar"></canvas></div></div>
+              <div data-id="373" class="card"><h3 data-id="374" class="text-sm font-semibold text-qamber-400 mb-2">% Contribution</h3><div data-id="375" class="relative h-56"><canvas data-id="376" id="grr-pie"></canvas></div></div>
+              <div data-id="377" class="card"><h3 data-id="378" class="text-sm font-semibold text-qamber-400 mb-2">R̄ by Operator</h3><div data-id="379" class="relative h-56"><canvas data-id="380" id="grr-rbar"></canvas></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GRR ANOVA -->
+        <div data-id="381" id="tab-grr-anova" class="tab-content-msa hidden">
+          <div data-id="382" class="card mb-4">
+            <div data-id="383" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="384" class="text-lg font-bold text-qamber-400 flex items-center gap-2"><i data-id="385" data-lucide="table" class="w-5 h-5"></i> Gauge R&R — ANOVA Method</h2>
+              <button data-id="386" class="btn btn-ghost text-xs" id="anova-clear"><i data-id="387" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+            </div>
+            <div data-id="388" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+              <div data-id="389"><label data-id="390" class="text-xs text-navy-400 block mb-1">Parts</label><input data-id="391" type="number" id="anova-parts" class="w-full" min="2" max="15" value="10"></div>
+              <div data-id="392"><label data-id="393" class="text-xs text-navy-400 block mb-1">Operators</label><input data-id="394" type="number" id="anova-ops" class="w-full" min="2" max="3" value="3"></div>
+              <div data-id="395"><label data-id="396" class="text-xs text-navy-400 block mb-1">Trials</label><input data-id="397" type="number" id="anova-trials" class="w-full" min="2" max="3" value="2"></div>
+              <div data-id="398"><label data-id="399" class="text-xs text-navy-400 block mb-1">Tolerance</label><input data-id="400" type="number" id="anova-tol" class="w-full" step="any" placeholder="Optional"></div>
+            </div>
+            <button data-id="401" class="btn btn-ghost text-xs mb-3" id="anova-gen-table"><i data-id="402" data-lucide="table" class="w-3 h-3"></i> Generate Table</button>
+            <div data-id="403" class="overflow-x-auto max-h-[400px] overflow-y-auto mb-3" id="anova-table-wrap"></div>
+            <button data-id="404" class="btn btn-amber" id="anova-calc"><i data-id="405" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate ANOVA</button>
+          </div>
+          <div data-id="406" id="anova-results" class="hidden">
+            <div data-id="407" class="card mb-4"><h3 data-id="408" class="text-sm font-semibold text-qamber-400 mb-3">ANOVA Table</h3><div data-id="409" class="overflow-x-auto" id="anova-table"></div></div>
+            <div data-id="410" class="card mb-4"><h3 data-id="411" class="text-sm font-semibold text-qamber-400 mb-3">Variance Components</h3><div data-id="412" class="overflow-x-auto" id="anova-variance"></div></div>
+            <div data-id="413" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div data-id="414" class="card"><div data-id="415" class="text-center" id="anova-verdict"></div></div>
+              <div data-id="416" class="card"><div data-id="417" class="text-center" id="anova-ndc"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BIAS STUDY -->
+        <div data-id="418" id="tab-bias" class="tab-content-msa hidden">
+          <div data-id="419" class="card mb-4">
+            <div data-id="420" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="421" class="text-lg font-bold text-qamber-400 flex items-center gap-2"><i data-id="422" data-lucide="crosshair" class="w-5 h-5"></i> Bias Study</h2>
+              <button data-id="423" class="btn btn-ghost text-xs" id="bias-clear"><i data-id="424" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+            </div>
+            <div data-id="425" class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+              <div data-id="426"><label data-id="427" class="text-xs text-navy-400 block mb-1">Reference Value</label><input data-id="428" type="number" id="bias-ref" class="w-full" step="any"></div>
+              <div data-id="429"><label data-id="430" class="text-xs text-navy-400 block mb-1">Process Tolerance (opt.)</label><input data-id="431" type="number" id="bias-tol" class="w-full" step="any" placeholder="Optional"></div>
+            </div>
+            <label data-id="432" class="text-xs text-navy-400 block mb-1">Measurements (comma-separated)</label>
+            <textarea data-id="433" id="bias-data" rows="4" class="w-full text-xs mb-3" placeholder="10.02, 10.05, 9.98, ..."></textarea>
+            <button data-id="434" class="btn btn-amber" id="bias-calc"><i data-id="435" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate Bias</button>
+          </div>
+          <div data-id="436" id="bias-results" class="hidden">
+            <div data-id="437" class="card mb-4"><div data-id="438" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2" id="bias-stats"></div></div>
+            <div data-id="439" class="card mb-4 text-center" id="bias-verdict"></div>
+            <div data-id="440" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+              <div data-id="441" class="card"><h3 data-id="442" class="text-sm font-semibold text-qamber-400 mb-2">Run Chart</h3><div data-id="443" class="relative h-64"><canvas data-id="444" id="bias-runchart"></canvas></div></div>
+              <div data-id="445" class="card"><h3 data-id="446" class="text-sm font-semibold text-qamber-400 mb-2">Histogram</h3><div data-id="447" class="relative h-64"><canvas data-id="448" id="bias-histogram"></canvas></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LINEARITY STUDY -->
+        <div data-id="449" id="tab-linearity" class="tab-content-msa hidden">
+          <div data-id="450" class="card mb-4">
+            <div data-id="451" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="452" class="text-lg font-bold text-qamber-400 flex items-center gap-2"><i data-id="453" data-lucide="move-diagonal" class="w-5 h-5"></i> Linearity Study</h2>
+              <button data-id="454" class="btn btn-ghost text-xs" id="lin-clear"><i data-id="455" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+            </div>
+            <p data-id="456" class="text-xs text-navy-400 mb-3">Enter reference values and repeated measurements. Up to 10 reference points, 10 measurements each.</p>
+            <div data-id="457" class="grid grid-cols-2 gap-3 mb-3">
+              <div data-id="458"><label data-id="459" class="text-xs text-navy-400 block mb-1"># Reference Points</label><input data-id="460" type="number" id="lin-refs" class="w-full" min="2" max="10" value="5"></div>
+              <div data-id="461"><label data-id="462" class="text-xs text-navy-400 block mb-1">Tolerance (opt.)</label><input data-id="463" type="number" id="lin-tol" class="w-full" step="any" placeholder="Optional"></div>
+            </div>
+            <button data-id="464" class="btn btn-ghost text-xs mb-3" id="lin-gen-table"><i data-id="465" data-lucide="table" class="w-3 h-3"></i> Generate Table</button>
+            <div data-id="466" class="overflow-x-auto max-h-[350px] overflow-y-auto mb-3" id="lin-table-wrap"></div>
+            <button data-id="467" class="btn btn-amber" id="lin-calc"><i data-id="468" data-lucide="calculator" class="w-4 h-4 inline"></i> Calculate Linearity</button>
+          </div>
+          <div data-id="469" id="lin-results" class="hidden">
+            <div data-id="470" class="card mb-4"><div data-id="471" class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="lin-stats"></div></div>
+            <div data-id="472" class="card mb-4 text-center" id="lin-verdict"></div>
+            <div data-id="473" class="card mb-4"><h3 data-id="474" class="text-sm font-semibold text-qamber-400 mb-2">Bias vs Reference Value</h3><div data-id="475" class="relative h-72"><canvas data-id="476" id="lin-chart"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RCA SUITE -->
+  <div data-id="477" id="suite-rca" class="suite-panel hidden">
+    <div data-id="478" class="flex gap-4">
+      <aside data-id="479" class="desktop-sidebar w-48 flex-shrink-0">
+        <nav data-id="480" class="card p-2 flex flex-col gap-1 sticky top-4" id="rca-sidebar">
+          <button data-id="481" class="sidebar-tab active-green" data-tab="fivewhy"><i data-id="482" data-lucide="list-ordered" class="w-4 h-4"></i>5-Why Analysis</button>
+          <button data-id="483" class="sidebar-tab" data-tab="fishbone"><i data-id="484" data-lucide="git-branch" class="w-4 h-4"></i>Fishbone Diagram</button>
+          <button data-id="485" class="sidebar-tab" data-tab="eightd"><i data-id="486" data-lucide="clipboard-list" class="w-4 h-4"></i>8D Report</button>
+          <button data-id="487" class="sidebar-tab" data-tab="pareto"><i data-id="488" data-lucide="bar-chart-2" class="w-4 h-4"></i>Pareto Chart</button>
+        </nav>
+      </aside>
+      <div data-id="489" class="mobile-sidebar w-full overflow-x-auto mb-3 -mt-1">
+        <div data-id="490" class="flex gap-1 pb-1" id="rca-mobile-tabs">
+          <button data-id="491" class="sidebar-tab active-green whitespace-nowrap" data-tab="fivewhy">5-Why</button>
+          <button data-id="492" class="sidebar-tab whitespace-nowrap" data-tab="fishbone">Fishbone</button>
+          <button data-id="493" class="sidebar-tab whitespace-nowrap" data-tab="eightd">8D</button>
+          <button data-id="494" class="sidebar-tab whitespace-nowrap" data-tab="pareto">Pareto</button>
+        </div>
+      </div>
+      <div data-id="495" class="flex-1 min-w-0">
+        <!-- 5 WHY -->
+        <div data-id="496" id="tab-fivewhy" class="tab-content-rca fade-in">
+          <div data-id="497" class="card mb-4">
+            <div data-id="498" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="499" class="text-lg font-bold text-qgreen-400 flex items-center gap-2"><i data-id="500" data-lucide="list-ordered" class="w-5 h-5"></i> 5-Why Analysis</h2>
+              <div data-id="501" class="flex gap-2">
+                <button data-id="502" class="btn btn-ghost text-xs" id="fivewhy-clear"><i data-id="503" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+                <button data-id="504" class="btn btn-ghost text-xs" id="fivewhy-export"><i data-id="505" data-lucide="download" class="w-3 h-3"></i> Export</button>
+                <button data-id="506" class="btn btn-ghost text-xs" id="fivewhy-print"><i data-id="507" data-lucide="printer" class="w-3 h-3"></i> Print</button>
+              </div>
+            </div>
+            <div data-id="508" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+              <div data-id="509"><label data-id="510" class="text-xs text-navy-400 block mb-1">Problem Title</label><input data-id="511" type="text" id="fw-title" class="w-full"></div>
+              <div data-id="512"><label data-id="513" class="text-xs text-navy-400 block mb-1">Date</label><input data-id="514" type="date" id="fw-date" class="w-full"></div>
+              <div data-id="515"><label data-id="516" class="text-xs text-navy-400 block mb-1">Facilitator</label><input data-id="517" type="text" id="fw-facilitator" class="w-full"></div>
+              <div data-id="518"><label data-id="519" class="text-xs text-navy-400 block mb-1">Department</label><input data-id="520" type="text" id="fw-dept" class="w-full"></div>
+            </div>
+            <div data-id="521" class="mb-4">
+              <label data-id="522" class="text-xs text-navy-400 block mb-1">Problem Statement</label>
+              <textarea data-id="523" id="fw-problem" rows="2" class="w-full" placeholder="Describe the problem..."></textarea>
+            </div>
+            <div data-id="524" class="flex flex-wrap gap-2 mb-4">
+              <span data-id="525" class="text-xs text-navy-400 self-center">Category:</span>
+              <label data-id="526" class="text-xs flex items-center gap-1 cursor-pointer"><input data-id="527" type="radio" name="fw-cat" value="Quality" class="accent-green-500"> Quality</label>
+              <label data-id="528" class="text-xs flex items-center gap-1 cursor-pointer"><input data-id="529" type="radio" name="fw-cat" value="Delivery" class="accent-green-500"> Delivery</label>
+              <label data-id="530" class="text-xs flex items-center gap-1 cursor-pointer"><input data-id="531" type="radio" name="fw-cat" value="Safety" class="accent-green-500"> Safety</label>
+              <label data-id="532" class="text-xs flex items-center gap-1 cursor-pointer"><input data-id="533" type="radio" name="fw-cat" value="Cost" class="accent-green-500"> Cost</label>
+              <label data-id="534" class="text-xs flex items-center gap-1 cursor-pointer"><input data-id="535" type="radio" name="fw-cat" value="Process" class="accent-green-500"> Process</label>
+              <label data-id="536" class="text-xs flex items-center gap-1 cursor-pointer"><input data-id="537" type="radio" name="fw-cat" value="Other" class="accent-green-500"> Other</label>
+            </div>
+          </div>
+          <div data-id="538" class="space-y-3 mb-4" id="fw-whys"></div>
+          <div data-id="539" class="card mb-4 border-2 border-qgreen-500/40" id="fw-rootcause-box">
+            <div data-id="540" class="flex items-center gap-2 mb-2"><i data-id="541" data-lucide="check-circle" class="w-5 h-5 text-qgreen-400"></i><span data-id="542" class="font-bold text-qgreen-400">ROOT CAUSE IDENTIFIED</span></div>
+            <p data-id="543" class="text-sm" id="fw-rootcause-text">Complete the 5-Why chain above to identify root cause.</p>
+            <div data-id="544" class="mt-2"><label data-id="545" class="text-xs text-navy-400">Root Cause Category (6M)</label>
+            <select data-id="546" id="fw-6m" class="w-full mt-1"><option data-id="547" value="">Select...</option><option data-id="548">Man</option><option data-id="549">Machine</option><option data-id="550">Method</option><option data-id="551">Material</option><option data-id="552">Measurement</option><option data-id="553">Environment</option></select></div>
+          </div>
+          <div data-id="554" class="card mb-4">
+            <h3 data-id="555" class="text-sm font-semibold text-qgreen-400 mb-2">Corrective Actions</h3>
+            <div data-id="556" class="overflow-x-auto" id="fw-ca-wrap">
+              <table data-id="557" class="data-table"><thead data-id="558"><tr data-id="559"><th data-id="560">#</th><th data-id="561">Corrective Action</th><th data-id="562">Responsible</th><th data-id="563">Due Date</th><th data-id="564">Status</th></tr></thead><tbody data-id="565" id="fw-ca-tbody"></tbody></table>
+            </div>
+            <button data-id="566" class="btn btn-ghost text-xs mt-2" id="fw-ca-add"><i data-id="567" data-lucide="plus" class="w-3 h-3"></i> Add Action</button>
+          </div>
+        </div>
+
+        <!-- FISHBONE -->
+        <div data-id="568" id="tab-fishbone" class="tab-content-rca hidden">
+          <div data-id="569" class="card mb-4">
+            <div data-id="570" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="571" class="text-lg font-bold text-qgreen-400 flex items-center gap-2"><i data-id="572" data-lucide="git-branch" class="w-5 h-5"></i> Fishbone (Ishikawa) Diagram</h2>
+              <div data-id="573" class="flex gap-2">
+                <button data-id="574" class="btn btn-ghost text-xs" id="fish-clear"><i data-id="575" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+                <button data-id="576" class="btn btn-ghost text-xs" id="fish-export"><i data-id="577" data-lucide="download" class="w-3 h-3"></i> Export PNG</button>
+              </div>
+            </div>
+            <div data-id="578" class="mb-4">
+              <label data-id="579" class="text-xs text-navy-400 block mb-1">Problem Statement (Effect)</label>
+              <input data-id="580" type="text" id="fish-effect" class="w-full" placeholder="What is the problem?">
+            </div>
+            <div data-id="581" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4" id="fish-categories"></div>
+          </div>
+          <div data-id="582" class="card mb-4">
+            <h3 data-id="583" class="text-sm font-semibold text-qgreen-400 mb-2">Fishbone Diagram</h3>
+            <canvas data-id="584" id="fish-canvas" class="fishbone-canvas w-full" height="420"></canvas>
+          </div>
+          <div data-id="585" class="card mb-4">
+            <h3 data-id="586" class="text-sm font-semibold text-qgreen-400 mb-2">Summary</h3>
+            <div data-id="587" class="overflow-x-auto"><table data-id="588" class="data-table"><thead data-id="589"><tr data-id="590"><th data-id="591">Category</th><th data-id="592"># Causes</th><th data-id="593">Top Cause</th></tr></thead><tbody data-id="594" id="fish-summary"></tbody></table></div>
+          </div>
+        </div>
+
+        <!-- 8D REPORT -->
+        <div data-id="595" id="tab-eightd" class="tab-content-rca hidden">
+          <div data-id="596" class="card mb-4">
+            <div data-id="597" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="598" class="text-lg font-bold text-qgreen-400 flex items-center gap-2"><i data-id="599" data-lucide="clipboard-list" class="w-5 h-5"></i> 8D Problem Solving Report</h2>
+              <div data-id="600" class="flex gap-2">
+                <button data-id="601" class="btn btn-ghost text-xs" id="eightd-clear"><i data-id="602" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+                <button data-id="603" class="btn btn-ghost text-xs" id="eightd-export"><i data-id="604" data-lucide="download" class="w-3 h-3"></i> Export</button>
+                <button data-id="605" class="btn btn-ghost text-xs" id="eightd-print"><i data-id="606" data-lucide="printer" class="w-3 h-3"></i> Print</button>
+              </div>
+            </div>
+            <!-- Progress bar -->
+            <div data-id="607" class="flex gap-1 mb-4 flex-wrap" id="eightd-progress"></div>
+            <!-- Header -->
+            <div data-id="608" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+              <div data-id="609"><label data-id="610" class="text-xs text-navy-400 block mb-1">8D Report #</label><input data-id="611" type="text" id="d-reportnum" class="w-full" readonly></div>
+              <div data-id="612"><label data-id="613" class="text-xs text-navy-400 block mb-1">Date Opened</label><input data-id="614" type="date" id="d-date" class="w-full"></div>
+              <div data-id="615"><label data-id="616" class="text-xs text-navy-400 block mb-1">Product / Part #</label><input data-id="617" type="text" id="d-product" class="w-full"></div>
+              <div data-id="618"><label data-id="619" class="text-xs text-navy-400 block mb-1">Customer</label><input data-id="620" type="text" id="d-customer" class="w-full"></div>
+              <div data-id="621"><label data-id="622" class="text-xs text-navy-400 block mb-1">Priority</label><select data-id="623" id="d-priority" class="w-full"><option data-id="624">High</option><option data-id="625">Medium</option><option data-id="626">Low</option></select></div>
+              <div data-id="627"><label data-id="628" class="text-xs text-navy-400 block mb-1">Prepared By</label><input data-id="629" type="text" id="d-prepby" class="w-full"></div>
+            </div>
+          </div>
+          <!-- D1 -->
+          <div data-id="630" class="card mb-3 border-l-4 border-qblue-500">
+            <h3 data-id="631" class="text-sm font-bold text-qblue-400 mb-2">D1 — Team</h3>
+            <div data-id="632" class="mb-2"><label data-id="633" class="text-xs text-navy-400 block mb-1">Team Leader</label><input data-id="634" type="text" id="d1-leader" class="w-full"></div>
+            <div data-id="635" class="overflow-x-auto"><table data-id="636" class="data-table"><thead data-id="637"><tr data-id="638"><th data-id="639">Name</th><th data-id="640">Title/Role</th><th data-id="641">Department</th><th data-id="642">Contact</th></tr></thead><tbody data-id="643" id="d1-tbody"></tbody></table></div>
+            <button data-id="644" class="btn btn-ghost text-xs mt-2" id="d1-add"><i data-id="645" data-lucide="plus" class="w-3 h-3"></i> Add Member</button>
+          </div>
+          <!-- D2 -->
+          <div data-id="646" class="card mb-3 border-l-4 border-qblue-500">
+            <h3 data-id="647" class="text-sm font-bold text-qblue-400 mb-2">D2 — Problem Description</h3>
+            <div data-id="648" class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+              <div data-id="649"><label data-id="650" class="text-xs text-navy-400 block mb-1">What is the problem?</label><textarea data-id="651" id="d2-what" rows="2" class="w-full"></textarea></div>
+              <div data-id="652"><label data-id="653" class="text-xs text-navy-400 block mb-1">Who identified it?</label><input data-id="654" type="text" id="d2-who" class="w-full"></div>
+              <div data-id="655"><label data-id="656" class="text-xs text-navy-400 block mb-1">When was it found?</label><input data-id="657" type="text" id="d2-when" class="w-full"></div>
+              <div data-id="658"><label data-id="659" class="text-xs text-navy-400 block mb-1">Where?</label><input data-id="660" type="text" id="d2-where" class="w-full"></div>
+              <div data-id="661"><label data-id="662" class="text-xs text-navy-400 block mb-1">How many units affected?</label><input data-id="663" type="text" id="d2-howmany" class="w-full"></div>
+              <div data-id="664"><label data-id="665" class="text-xs text-navy-400 block mb-1">How detected?</label><input data-id="666" type="text" id="d2-howdetect" class="w-full"></div>
+            </div>
+          </div>
+          <!-- D3 -->
+          <div data-id="667" class="card mb-3 border-l-4 border-qamber-500">
+            <h3 data-id="668" class="text-sm font-bold text-qamber-400 mb-2">D3 — Containment Actions</h3>
+            <div data-id="669" class="overflow-x-auto"><table data-id="670" class="data-table"><thead data-id="671"><tr data-id="672"><th data-id="673">#</th><th data-id="674">Containment Action</th><th data-id="675">Responsible</th><th data-id="676">Start</th><th data-id="677">Complete</th><th data-id="678">Verified</th></tr></thead><tbody data-id="679" id="d3-tbody"></tbody></table></div>
+            <button data-id="680" class="btn btn-ghost text-xs mt-2" id="d3-add"><i data-id="681" data-lucide="plus" class="w-3 h-3"></i> Add Action</button>
+          </div>
+          <!-- D4 -->
+          <div data-id="682" class="card mb-3 border-l-4 border-qred-500">
+            <h3 data-id="683" class="text-sm font-bold text-qred-400 mb-2">D4 — Root Cause</h3>
+            <div data-id="684" class="space-y-2 mb-3" id="d4-whys"></div>
+            <div data-id="685" class="mb-2"><label data-id="686" class="text-xs text-navy-400 block mb-1">Verified Root Cause</label><textarea data-id="687" id="d4-verified" rows="2" class="w-full"></textarea></div>
+            <div data-id="688" class="flex flex-wrap gap-3">
+              <label data-id="689" class="text-xs flex items-center gap-1"><input data-id="690" type="radio" name="d4-type" value="Occurrence"> Occurrence</label>
+              <label data-id="691" class="text-xs flex items-center gap-1"><input data-id="692" type="radio" name="d4-type" value="Escape"> Escape</label>
+            </div>
+          </div>
+          <!-- D5 -->
+          <div data-id="693" class="card mb-3 border-l-4 border-qamber-500">
+            <h3 data-id="694" class="text-sm font-bold text-qamber-400 mb-2">D5 — Corrective Actions</h3>
+            <div data-id="695" class="overflow-x-auto"><table data-id="696" class="data-table"><thead data-id="697"><tr data-id="698"><th data-id="699">#</th><th data-id="700">Corrective Action</th><th data-id="701">Addresses</th><th data-id="702">Responsible</th><th data-id="703">Target Date</th><th data-id="704">Status</th></tr></thead><tbody data-id="705" id="d5-tbody"></tbody></table></div>
+            <button data-id="706" class="btn btn-ghost text-xs mt-2" id="d5-add"><i data-id="707" data-lucide="plus" class="w-3 h-3"></i> Add</button>
+          </div>
+          <!-- D6 -->
+          <div data-id="708" class="card mb-3 border-l-4 border-qgreen-500">
+            <h3 data-id="709" class="text-sm font-bold text-qgreen-400 mb-2">D6 — Implementation & Verification</h3>
+            <div data-id="710" class="overflow-x-auto"><table data-id="711" class="data-table"><thead data-id="712"><tr data-id="713"><th data-id="714">#</th><th data-id="715">Evidence</th><th data-id="716">Completion Date</th><th data-id="717">Verified By</th><th data-id="718">Result</th></tr></thead><tbody data-id="719" id="d6-tbody"></tbody></table></div>
+            <button data-id="720" class="btn btn-ghost text-xs mt-2" id="d6-add"><i data-id="721" data-lucide="plus" class="w-3 h-3"></i> Add</button>
+          </div>
+          <!-- D7 -->
+          <div data-id="722" class="card mb-3 border-l-4 border-qgreen-500">
+            <h3 data-id="723" class="text-sm font-bold text-qgreen-400 mb-2">D7 — Preventive Actions</h3>
+            <div data-id="724" class="overflow-x-auto"><table data-id="725" class="data-table"><thead data-id="726"><tr data-id="727"><th data-id="728">#</th><th data-id="729">Preventive Action</th><th data-id="730">Scope</th><th data-id="731">Responsible</th><th data-id="732">Target Date</th><th data-id="733">Status</th></tr></thead><tbody data-id="734" id="d7-tbody"></tbody></table></div>
+            <button data-id="735" class="btn btn-ghost text-xs mt-2" id="d7-add"><i data-id="736" data-lucide="plus" class="w-3 h-3"></i> Add</button>
+            <div data-id="737" class="mt-3"><label data-id="738" class="text-xs text-navy-400 block mb-1">Lessons Learned</label><textarea data-id="739" id="d7-lessons" rows="2" class="w-full"></textarea></div>
+          </div>
+          <!-- D8 -->
+          <div data-id="740" class="card mb-3 border-l-4 border-qblue-500">
+            <h3 data-id="741" class="text-sm font-bold text-qblue-400 mb-2">D8 — Recognition & Closure</h3>
+            <div data-id="742" class="mb-2"><label data-id="743" class="text-xs text-navy-400 block mb-1">Resolution Summary</label><textarea data-id="744" id="d8-summary" rows="2" class="w-full"></textarea></div>
+            <div data-id="745" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div data-id="746"><label data-id="747" class="text-xs text-navy-400 block mb-1">Sponsor/Champion</label><input data-id="748" type="text" id="d8-sponsor" class="w-full"></div>
+              <div data-id="749"><label data-id="750" class="text-xs text-navy-400 block mb-1">Date Closed</label><input data-id="751" type="date" id="d8-closed" class="w-full"></div>
+              <div data-id="752"><label data-id="753" class="text-xs text-navy-400 block mb-1">Customer Notified</label><select data-id="754" id="d8-notified" class="w-full"><option data-id="755">No</option><option data-id="756">Yes</option></select></div>
+              <div data-id="757"><label data-id="758" class="text-xs text-navy-400 block mb-1">Status</label>
+                <select data-id="759" id="d8-status" class="w-full"><option data-id="760">Open</option><option data-id="761">In Progress</option><option data-id="762">Closed</option></select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PARETO -->
+        <div data-id="763" id="tab-pareto" class="tab-content-rca hidden">
+          <div data-id="764" class="card mb-4">
+            <div data-id="765" class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 data-id="766" class="text-lg font-bold text-qgreen-400 flex items-center gap-2"><i data-id="767" data-lucide="bar-chart-2" class="w-5 h-5"></i> Pareto Chart</h2>
+              <div data-id="768" class="flex gap-2">
+                <button data-id="769" class="btn btn-ghost text-xs" id="pareto-clear"><i data-id="770" data-lucide="trash-2" class="w-3 h-3"></i> Reset</button>
+                <button data-id="771" class="btn btn-ghost text-xs" id="pareto-exportcsv"><i data-id="772" data-lucide="download" class="w-3 h-3"></i> CSV</button>
+              </div>
+            </div>
+            <div data-id="773" class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+              <div data-id="774"><label data-id="775" class="text-xs text-navy-400 block mb-1">Chart Title</label><input data-id="776" type="text" id="pareto-title" class="w-full" placeholder="Pareto Analysis"></div>
+              <div data-id="777"><label data-id="778" class="text-xs text-navy-400 block mb-1">Category Label</label><input data-id="779" type="text" id="pareto-catlabel" class="w-full" placeholder="Defect Type" value="Defect Type"></div>
+              <div data-id="780"><label data-id="781" class="text-xs text-navy-400 block mb-1">Value Label</label><input data-id="782" type="text" id="pareto-vallabel" class="w-full" placeholder="Count" value="Count"></div>
+            </div>
+            <div data-id="783" class="overflow-x-auto max-h-[300px] overflow-y-auto mb-3">
+              <table data-id="784" class="data-table"><thead data-id="785"><tr data-id="786"><th data-id="787">Category</th><th data-id="788">Count</th><th data-id="789">%</th><th data-id="790">Cum. %</th></tr></thead><tbody data-id="791" id="pareto-tbody"></tbody></table>
+            </div>
+            <div data-id="792" class="flex gap-2">
+              <button data-id="793" class="btn btn-ghost text-xs" id="pareto-addrow"><i data-id="794" data-lucide="plus" class="w-3 h-3"></i> Add Row</button>
+              <button data-id="795" class="btn btn-green" id="pareto-calc"><i data-id="796" data-lucide="bar-chart-2" class="w-4 h-4 inline"></i> Generate Pareto Chart</button>
+            </div>
+          </div>
+          <div data-id="797" id="pareto-results" class="hidden">
+            <div data-id="798" class="card mb-4"><div data-id="799" class="relative h-80"><canvas data-id="800" id="pareto-chart"></canvas></div></div>
+            <div data-id="801" class="card mb-4" id="pareto-insights"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer data-id="802" class="bg-navy-800 border-t border-navy-700 py-4 text-center">
+  <p data-id="803" class="text-xs text-navy-500">QMS Quality Tools Suite | SPC · MSA · RCA | Rev 1.0</p>
+  <p data-id="804" class="text-xs text-navy-500 mt-1">Made by Copilot</p>
+</footer>
+
+<script>
+if(typeof lucide!=="undefined"&&typeof lucide.createIcons==="function"){lucide.createIcons();}
+
+/* ========== CONSTANTS ========== */
+const A2={2:1.880,3:1.023,4:0.729,5:0.577,6:0.483,7:0.419,8:0.373,9:0.337,10:0.308};
+const D3={2:0,3:0,4:0,5:0,6:0,7:0.076,8:0.136,9:0.184,10:0.223};
+const D4={2:3.267,3:2.574,4:2.282,5:2.114,6:2.004,7:1.924,8:1.864,9:1.816,10:1.777};
+const A3={2:2.659,3:1.954,4:1.628,5:1.427,6:1.287,7:1.182,8:1.099,9:1.032,10:0.975,15:0.789,20:0.680,25:0.606};
+const B3={2:0,3:0,4:0,5:0,6:0.030,7:0.118,8:0.185,9:0.239,10:0.284,15:0.428,20:0.510,25:0.565};
+const B4={2:3.267,3:2.568,4:2.266,5:2.089,6:1.970,7:1.882,8:1.815,9:1.761,10:1.716,15:1.572,20:1.490,25:1.435};
+const d2_table={2:1.128,3:1.693,4:2.059,5:2.326,6:2.534,7:2.704,8:2.847,9:2.970,10:3.078};
+const K1={2:4.56,3:3.05};
+const K2={2:3.65,3:2.70};
+const K3={2:3.65,3:2.70,4:2.30,5:2.08,6:1.93,7:1.82,8:1.74,9:1.67,10:1.62,11:1.58,12:1.54,13:1.51,14:1.48,15:1.45};
+
+/* ========== HELPER FUNCTIONS ========== */
+const $ = id => document.getElementById(id);
+const qs = sel => document.querySelector(sel);
+const qsa = sel => document.querySelectorAll(sel);
+const round = (v,d=4)=> Math.round(v*Math.pow(10,d))/Math.pow(10,d);
+const mean = a => a.reduce((s,v)=>s+v,0)/a.length;
+const stdev = (a,m)=>{m=m??mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/(a.length-1));};
+const stdevPop = (a,m)=>{m=m??mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length);};
+const range = a => Math.max(...a)-Math.min(...a);
+function statBox(lbl,val,color='text-white'){return `<div class="stat-box"><div class="label">${lbl}</div><div class="value ${color}">${val}</div></div>`;}
+function normPDF(x,mu,sig){return(1/(sig*Math.sqrt(2*Math.PI)))*Math.exp(-0.5*((x-mu)/sig)**2);}
+function normCDF(z){const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;const s=z<0?-1:1;z=Math.abs(z)/Math.sqrt(2);const t=1/(1+p*z);const y=1-((((a5*t+a4)*t+a3)*t+a2)*t+a1)*t*Math.exp(-z*z);return 0.5*(1+s*y);}
+function tCritical(df){if(df>=120)return 1.96;const t=[0,12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086,2.080,2.074,2.069,2.064,2.060,2.056,2.052,2.048,2.045,2.042];if(df<=30)return t[df]||1.96;if(df<=60)return 2.0;if(df<=120)return 1.98;return 1.96;}
+function capColor(v){if(v>=1.67)return'text-qgreen-400';if(v>=1.33)return'text-qamber-400';return'text-qred-400';}
+function capBadge(v){if(v>=1.67)return'<span class="badge badge-green">Excellent</span>';if(v>=1.33)return'<span class="badge badge-amber">Capable</span>';if(v>=1.0)return'<span class="badge badge-amber">Marginal</span>';return'<span class="badge badge-red">Not Capable</span>';}
+let charts = {};
+function makeChart(canvasId,cfg){if(charts[canvasId])charts[canvasId].destroy();const ctx=$(canvasId);if(!ctx)return null;charts[canvasId]=new Chart(ctx,cfg);return charts[canvasId];}
+function controlChart(canvasId,labels,data,ucl,cl,lcl,title,varUCL,varLCL){
+  const colors=data.map((v,i)=>{const u=varUCL?varUCL[i]:ucl;const l=varLCL?varLCL[i]:lcl;return(v>u||v<l)?'#ef4444':'#3b82f6';});
+  const datasets=[{label:'Value',data,borderColor:'#3b82f6',backgroundColor:colors,pointBackgroundColor:colors,pointRadius:4,pointHoverRadius:6,borderWidth:2,fill:false,tension:0.1}];
+  if(varUCL){datasets.push({label:'UCL',data:varUCL,borderColor:'#ef4444',borderDash:[5,5],borderWidth:1.5,pointRadius:0,fill:false});datasets.push({label:'LCL',data:varLCL,borderColor:'#ef4444',borderDash:[5,5],borderWidth:1.5,pointRadius:0,fill:false});}
+  else{datasets.push({label:'UCL',data:Array(data.length).fill(ucl),borderColor:'#ef4444',borderDash:[5,5],borderWidth:1.5,pointRadius:0,fill:false});datasets.push({label:'LCL',data:Array(data.length).fill(lcl),borderColor:'#ef4444',borderDash:[5,5],borderWidth:1.5,pointRadius:0,fill:false});}
+  datasets.push({label:'CL',data:Array(data.length).fill(cl),borderColor:'#22c55e',borderWidth:1.5,pointRadius:0,fill:false});
+  makeChart(canvasId,{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10}}},title:{display:true,text:title,color:'#cbd5e1',font:{size:12}}},scales:{x:{ticks:{color:'#64748b',font:{size:9}},grid:{color:'rgba(71,85,105,0.2)'}},y:{ticks:{color:'#64748b',font:{size:9}},grid:{color:'rgba(71,85,105,0.2)'}}}}});
+}
+
+/* ========== WESTERN ELECTRIC RULES ========== */
+function checkWERules(data, ucl, cl, lcl){
+  const violations=[];
+  const sigma=(ucl-cl)/3;
+  const s2=2*sigma, s1=sigma;
+  for(let i=0;i<data.length;i++){
+    if(data[i]>ucl||data[i]<lcl)violations.push({rule:1,subgroup:i+1,msg:`Subgroup ${i+1}: Point beyond 3σ (${round(data[i],3)})`});
+  }
+  for(let i=2;i<data.length;i++){
+    const pts=[data[i-2],data[i-1],data[i]];
+    const above=pts.filter(v=>v>cl+s2).length;
+    const below=pts.filter(v=>v<cl-s2).length;
+    if(above>=2)violations.push({rule:2,subgroup:i+1,msg:`Subgroups ${i-1}-${i+1}: 2 of 3 beyond 2σ above CL`});
+    if(below>=2)violations.push({rule:2,subgroup:i+1,msg:`Subgroups ${i-1}-${i+1}: 2 of 3 beyond 2σ below CL`});
+  }
+  for(let i=4;i<data.length;i++){
+    const pts=[data[i-4],data[i-3],data[i-2],data[i-1],data[i]];
+    const above=pts.filter(v=>v>cl+s1).length;
+    const below=pts.filter(v=>v<cl-s1).length;
+    if(above>=4)violations.push({rule:3,subgroup:i+1,msg:`Subgroups ${i-3}-${i+1}: 4 of 5 beyond 1σ above CL`});
+    if(below>=4)violations.push({rule:3,subgroup:i+1,msg:`Subgroups ${i-3}-${i+1}: 4 of 5 beyond 1σ below CL`});
+  }
+  for(let i=7;i<data.length;i++){
+    const pts=data.slice(i-7,i+1);
+    if(pts.every(v=>v>cl)||pts.every(v=>v<cl))violations.push({rule:4,subgroup:i+1,msg:`Subgroups ${i-6}-${i+1}: 8 consecutive on same side`});
+  }
+  return violations;
+}
+function renderViolations(el,violations){
+  if(!violations.length){el.innerHTML='<p class="text-xs text-qgreen-400"><i data-lucide="check-circle" class="w-3 h-3 inline"></i> No Western Electric Rule violations detected.</p>';reIcon();return;}
+  const ruleColors={1:'badge-red',2:'badge-amber',3:'badge-purple',4:'badge-blue'};
+  el.innerHTML=violations.map(v=>`<div class="flex items-center gap-2 mb-1"><span class="badge ${ruleColors[v.rule]}">Rule ${v.rule}</span><span class="text-xs text-navy-300">${v.msg}</span></div>`).join('');
+  reIcon();
+}
+function reIcon(){if(typeof lucide!=="undefined"&&typeof lucide.createIcons==="function")lucide.createIcons();}
+
+/* ========== SUITE SWITCHING ========== */
+qsa('#suite-pills .pill').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    qsa('#suite-pills .pill').forEach(b=>{b.classList.remove('active');});
+    btn.classList.add('active');
+    qsa('.suite-panel').forEach(p=>p.classList.add('hidden'));
+    $('suite-'+btn.dataset.suite).classList.remove('hidden');
+    $('suite-'+btn.dataset.suite).classList.add('fade-in');
+  });
+});
+
+/* ========== TAB SWITCHING ========== */
+function setupTabs(sidebarId,mobileId,prefix,activeClass){
+  const allBtns=[...qsa(`#${sidebarId} .sidebar-tab`),...(mobileId?qsa(`#${mobileId} .sidebar-tab`):[])];
+  allBtns.forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      allBtns.forEach(b=>{b.classList.remove(activeClass);});
+      allBtns.filter(b=>b.dataset.tab===btn.dataset.tab).forEach(b=>b.classList.add(activeClass));
+      qsa(`.tab-content-${prefix}`).forEach(t=>t.classList.add('hidden'));
+      const target=$('tab-'+btn.dataset.tab);
+      if(target){target.classList.remove('hidden');target.classList.add('fade-in');}
+    });
+  });
+}
+setupTabs('spc-sidebar','spc-mobile-tabs','spc','active-blue');
+setupTabs('msa-sidebar','msa-mobile-tabs','msa','active-amber');
+setupTabs('rca-sidebar','rca-mobile-tabs','rca','active-green');
+
+/* ========== SPC: X̄-R CHART ========== */
+function buildXbarRTable(){
+  const n=parseInt($('xbarr-n').value)||5;
+  const k=parseInt($('xbarr-k').value)||20;
+  let html='<table class="data-table"><thead><tr><th>Sub#</th>';
+  for(let j=1;j<=n;j++)html+=`<th>X${j}</th>`;
+  html+='<th class="bg-navy-600">X̄</th><th class="bg-navy-600">R</th></tr></thead><tbody>';
+  for(let i=0;i<k;i++){
+    html+=`<tr><td class="text-center font-semibold text-xs">${i+1}</td>`;
+    for(let j=0;j<n;j++)html+=`<td><input type="number" class="data-input xbarr-cell" data-row="${i}" data-col="${j}" step="any"></td>`;
+    html+=`<td class="text-center text-xs font-mono bg-navy-700" id="xbarr-xbar-${i}">—</td>`;
+    html+=`<td class="text-center text-xs font-mono bg-navy-700" id="xbarr-range-${i}">—</td></tr>`;
+  }
+  html+='</tbody></table>';
+  $('xbarr-table-wrap').innerHTML=html;
+  qsa('.xbarr-cell').forEach(inp=>{inp.addEventListener('input',()=>updateXbarRRow(parseInt(inp.dataset.row)));});
+}
+function updateXbarRRow(row){
+  const n=parseInt($('xbarr-n').value)||5;
+  const vals=[];
+  for(let j=0;j<n;j++){const v=parseFloat(qs(`.xbarr-cell[data-row="${row}"][data-col="${j}"]`)?.value);if(!isNaN(v))vals.push(v);}
+  if(vals.length===n){$('xbarr-xbar-'+row).textContent=round(mean(vals),4);$('xbarr-range-'+row).textContent=round(range(vals),4);}
+  else{$('xbarr-xbar-'+row).textContent='—';$('xbarr-range-'+row).textContent='—';}
+}
+function calcXbarR(){
+  const n=parseInt($('xbarr-n').value)||5;
+  const k=parseInt($('xbarr-k').value)||20;
+  const xbars=[],ranges=[];
+  for(let i=0;i<k;i++){
+    const vals=[];
+    for(let j=0;j<n;j++){const v=parseFloat(qs(`.xbarr-cell[data-row="${i}"][data-col="${j}"]`)?.value);if(!isNaN(v))vals.push(v);}
+    if(vals.length!==n)return alert('Please fill all measurement cells.');
+    xbars.push(mean(vals));ranges.push(range(vals));
+  }
+  const xbarbar=mean(xbars), rbar=mean(ranges);
+  const a2=A2[n]||0.577, d3=D3[n]||0, d4=D4[n]||2.114;
+  const ucl_x=xbarbar+a2*rbar, lcl_x=xbarbar-a2*rbar;
+  const ucl_r=d4*rbar, lcl_r=d3*rbar;
+  $('xbarr-xstats').innerHTML=[statBox('X̄̄ (Grand Mean)',round(xbarbar,4),'text-qblue-300'),statBox('UCL_X̄',round(ucl_x,4),'text-qred-400'),statBox('CL_X̄',round(xbarbar,4),'text-qgreen-400'),statBox('LCL_X̄',round(lcl_x,4),'text-qred-400'),statBox('A2',a2,'text-navy-300')].join('');
+  $('xbarr-rstats').innerHTML=[statBox('R̄',round(rbar,4),'text-qblue-300'),statBox('UCL_R',round(ucl_r,4),'text-qred-400'),statBox('CL_R',round(rbar,4),'text-qgreen-400'),statBox('LCL_R',round(lcl_r,4),'text-qred-400'),statBox('D3/D4',`${d3}/${d4}`,'text-navy-300')].join('');
+  // Constants table
+  let ct='';for(let nn=2;nn<=10;nn++){ct+=`<tr class="${nn===n?'bg-qblue-500/20':''}"><td class="text-center">${nn}</td><td class="text-center">${A2[nn]}</td><td class="text-center">${D3[nn]}</td><td class="text-center">${D4[nn]}</td></tr>`;}
+  $('xbarr-constants').innerHTML=ct;
+  const labels=Array.from({length:k},(_,i)=>''+(i+1));
+  controlChart('xbarr-xchart',labels,xbars,ucl_x,xbarbar,lcl_x,'X̄ Chart');
+  controlChart('xbarr-rchart',labels,ranges,ucl_r,rbar,lcl_r,'R Chart');
+  const viols=[...checkWERules(xbars,ucl_x,xbarbar,lcl_x),...checkWERules(ranges,ucl_r,rbar,lcl_r)];
+  renderViolations($('xbarr-violations'),viols);
+  // Capability
+  const lsl=parseFloat($('xbarr-lsl').value), usl=parseFloat($('xbarr-usl').value);
+  if(!isNaN(lsl)&&!isNaN(usl)){
+    const sigmaW=rbar/(d2_table[n]||2.326);
+    const allVals=[];for(let i=0;i<k;i++)for(let j=0;j<n;j++){const v=parseFloat(qs(`.xbarr-cell[data-row="${i}"][data-col="${j}"]`)?.value);if(!isNaN(v))allVals.push(v);}
+    const sigmaO=stdev(allVals);
+    const cp=round((usl-lsl)/(6*sigmaW),3),cpu=round((usl-xbarbar)/(3*sigmaW),3),cpl=round((xbarbar-lsl)/(3*sigmaW),3),cpk=round(Math.min(cpu,cpl),3);
+    const pp=round((usl-lsl)/(6*sigmaO),3),ppk=round(Math.min((usl-xbarbar)/(3*sigmaO),(xbarbar-lsl)/(3*sigmaO)),3);
+    const pctOut=round((1-normCDF((usl-xbarbar)/sigmaW)+normCDF((lsl-xbarbar)/sigmaW))*100,3);
+    const sigmaLvl=round(Math.min(cpu,cpl)*3,2);
+    $('xbarr-cpstats').innerHTML=[statBox('Cp',cp+' '+capBadge(cp),capColor(cp)),statBox('Cpk',cpk+' '+capBadge(cpk),capColor(cpk)),statBox('Pp',pp,capColor(pp)),statBox('Ppk',ppk,capColor(ppk)),statBox('% Out of Spec',pctOut+'%','text-qred-400'),statBox('Sigma Level',sigmaLvl,'text-qblue-300')].join('');
+    $('xbarr-capability').classList.remove('hidden');
+  }else{$('xbarr-capability').classList.add('hidden');}
+  $('xbarr-results').classList.remove('hidden');
+  saveData('xbarr');reIcon();
+}
+buildXbarRTable();
+$('xbarr-n').addEventListener('change',buildXbarRTable);
+$('xbarr-k').addEventListener('change',buildXbarRTable);
+$('xbarr-calc').addEventListener('click',calcXbarR);
+$('xbarr-clear').addEventListener('click',()=>{if(confirm('Clear all X̄-R data?')){localStorage.removeItem('qms_xbarr');buildXbarRTable();$('xbarr-results').classList.add('hidden');}});
+$('xbarr-print').addEventListener('click',()=>window.print());
+
+/* ========== SPC: X̄-S CHART ========== */
+function buildXbarSTable(){
+  const n=parseInt($('xbars-n').value)||5, k=parseInt($('xbars-k').value)||20;
+  let html='<table class="data-table"><thead><tr><th>Sub#</th>';
+  for(let j=1;j<=n;j++)html+=`<th>X${j}</th>`;
+  html+='<th class="bg-navy-600">X̄</th><th class="bg-navy-600">S</th></tr></thead><tbody>';
+  for(let i=0;i<k;i++){
+    html+=`<tr><td class="text-center font-semibold text-xs">${i+1}</td>`;
+    for(let j=0;j<n;j++)html+=`<td><input type="number" class="data-input xbars-cell" data-row="${i}" data-col="${j}" step="any"></td>`;
+    html+=`<td class="text-center text-xs font-mono bg-navy-700" id="xbars-xbar-${i}">—</td>`;
+    html+=`<td class="text-center text-xs font-mono bg-navy-700" id="xbars-s-${i}">—</td></tr>`;
+  }
+  html+='</tbody></table>';
+  $('xbars-table-wrap').innerHTML=html;
+  qsa('.xbars-cell').forEach(inp=>{inp.addEventListener('input',()=>{
+    const row=parseInt(inp.dataset.row),nn=parseInt($('xbars-n').value)||5,vals=[];
+    for(let j=0;j<nn;j++){const v=parseFloat(qs(`.xbars-cell[data-row="${row}"][data-col="${j}"]`)?.value);if(!isNaN(v))vals.push(v);}
+    if(vals.length===nn){$('xbars-xbar-'+row).textContent=round(mean(vals),4);$('xbars-s-'+row).textContent=round(stdev(vals),4);}
+  });});
+}
+function getA3(n){return A3[n]||A3[Object.keys(A3).map(Number).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n))[0]];}
+function getB3(n){return B3[n]||B3[Object.keys(B3).map(Number).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n))[0]];}
+function getB4(n){return B4[n]||B4[Object.keys(B4).map(Number).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n))[0]];}
+function calcXbarS(){
+  const n=parseInt($('xbars-n').value)||5, k=parseInt($('xbars-k').value)||20;
+  const xbars=[],svals=[];
+  for(let i=0;i<k;i++){
+    const vals=[];for(let j=0;j<n;j++){const v=parseFloat(qs(`.xbars-cell[data-row="${i}"][data-col="${j}"]`)?.value);if(!isNaN(v))vals.push(v);}
+    if(vals.length!==n)return alert('Please fill all cells.');
+    xbars.push(mean(vals));svals.push(stdev(vals));
+  }
+  const xbarbar=mean(xbars), sbar=mean(svals);
+  const a3=getA3(n), b3=getB3(n), b4=getB4(n);
+  const ucl_x=xbarbar+a3*sbar, lcl_x=xbarbar-a3*sbar;
+  const ucl_s=b4*sbar, lcl_s=b3*sbar;
+  $('xbars-xstats').innerHTML=[statBox('X̄̄',round(xbarbar,4),'text-qblue-300'),statBox('UCL_X̄',round(ucl_x,4),'text-qred-400'),statBox('LCL_X̄',round(lcl_x,4),'text-qred-400'),statBox('A3',a3,'text-navy-300')].join('');
+  $('xbars-sstats').innerHTML=[statBox('S̄',round(sbar,4),'text-qblue-300'),statBox('UCL_S',round(ucl_s,4),'text-qred-400'),statBox('LCL_S',round(lcl_s,4),'text-qred-400'),statBox('B3/B4',`${b3}/${b4}`,'text-navy-300')].join('');
+  const labels=Array.from({length:k},(_,i)=>''+(i+1));
+  controlChart('xbars-xchart',labels,xbars,ucl_x,xbarbar,lcl_x,'X̄ Chart');
+  controlChart('xbars-schart',labels,svals,ucl_s,sbar,lcl_s,'S Chart');
+  renderViolations($('xbars-violations'),[...checkWERules(xbars,ucl_x,xbarbar,lcl_x),...checkWERules(svals,ucl_s,sbar,lcl_s)]);
+  $('xbars-results').classList.remove('hidden');reIcon();
+}
+buildXbarSTable();
+$('xbars-n').addEventListener('change',buildXbarSTable);
+$('xbars-k').addEventListener('change',buildXbarSTable);
+$('xbars-calc').addEventListener('click',calcXbarS);
+$('xbars-clear').addEventListener('click',()=>{if(confirm('Clear?')){buildXbarSTable();$('xbars-results').classList.add('hidden');}});
+$('xbars-print').addEventListener('click',()=>window.print());
+
+/* ========== SPC: I-MR CHART ========== */
+function calcIMR(){
+  const raw=$('imr-data').value.replace(/\n/g,',').split(',').map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v));
+  if(raw.length<3)return alert('Enter at least 3 measurements.');
+  const lbls=$('imr-labels').value.split('\n').map(s=>s.trim());
+  const labels=raw.map((_,i)=>lbls[i]||''+(i+1));
+  const xbar=mean(raw);
+  const mr=[];for(let i=1;i<raw.length;i++)mr.push(Math.abs(raw[i]-raw[i-1]));
+  const mrbar=mean(mr);
+  const sigmaHat=mrbar/1.128;
+  const ucl_x=xbar+3*sigmaHat, lcl_x=xbar-3*sigmaHat;
+  const ucl_mr=3.267*mrbar;
+  $('imr-stats').innerHTML=[statBox('X̄',round(xbar,4),'text-qblue-300'),statBox('MR̄',round(mrbar,4),'text-qblue-300'),statBox('σ̂',round(sigmaHat,4),'text-qblue-300'),statBox('UCL_X',round(ucl_x,4),'text-qred-400'),statBox('LCL_X',round(lcl_x,4),'text-qred-400'),statBox('UCL_MR',round(ucl_mr,4),'text-qred-400')].join('');
+  controlChart('imr-ichart',labels,raw,ucl_x,xbar,lcl_x,'Individuals Chart');
+  controlChart('imr-mrchart',labels.slice(1),mr,ucl_mr,mrbar,0,'Moving Range Chart');
+  renderViolations($('imr-violations'),checkWERules(raw,ucl_x,xbar,lcl_x));
+  const lsl=parseFloat($('imr-lsl').value),usl=parseFloat($('imr-usl').value);
+  if(!isNaN(lsl)&&!isNaN(usl)){
+    const cp=round((usl-lsl)/(6*sigmaHat),3),cpu=round((usl-xbar)/(3*sigmaHat),3),cpl=round((xbar-lsl)/(3*sigmaHat),3),cpk=round(Math.min(cpu,cpl),3);
+    $('imr-cpstats').innerHTML=[statBox('Cp',cp+' '+capBadge(cp),capColor(cp)),statBox('Cpk',cpk+' '+capBadge(cpk),capColor(cpk)),statBox('CPU',round(cpu,3),'text-navy-300'),statBox('CPL',round(cpl,3),'text-navy-300')].join('');
+    $('imr-capability').classList.remove('hidden');
+  }else $('imr-capability').classList.add('hidden');
+  $('imr-results').classList.remove('hidden');reIcon();
+}
+$('imr-calc').addEventListener('click',calcIMR);
+$('imr-clear').addEventListener('click',()=>{if(confirm('Clear?')){$('imr-data').value='';$('imr-labels').value='';$('imr-results').classList.add('hidden');}});
+$('imr-print').addEventListener('click',()=>window.print());
+
+/* ========== SPC: P CHART ========== */
+let pchartRows=10;
+function buildPChartTable(){
+  let html='';for(let i=0;i<pchartRows;i++){
+    html+=`<tr><td class="text-center text-xs font-semibold">${i+1}</td><td><input type="number" class="data-input pchart-ni" data-row="${i}" min="1"></td><td><input type="number" class="data-input pchart-di" data-row="${i}" min="0"></td><td class="text-center text-xs font-mono" id="pchart-pi-${i}">—</td></tr>`;
+  }
+  $('pchart-tbody').innerHTML=html;
+  qsa('.pchart-ni,.pchart-di').forEach(inp=>{inp.addEventListener('input',()=>{
+    const r=parseInt(inp.dataset.row);
+    const ni=parseFloat(qs(`.pchart-ni[data-row="${r}"]`)?.value);
+    const di=parseFloat(qs(`.pchart-di[data-row="${r}"]`)?.value);
+    if(!isNaN(ni)&&!isNaN(di)&&ni>0)$('pchart-pi-'+r).textContent=round(di/ni,5);
+  });});
+}
+function calcPChart(){
+  const ns=[],ds=[],ps=[];
+  for(let i=0;i<pchartRows;i++){
+    const ni=parseFloat(qs(`.pchart-ni[data-row="${i}"]`)?.value);
+    const di=parseFloat(qs(`.pchart-di[data-row="${i}"]`)?.value);
+    if(isNaN(ni)||isNaN(di))continue;
+    ns.push(ni);ds.push(di);ps.push(di/ni);
+  }
+  if(ps.length<2)return alert('Need at least 2 subgroups.');
+  const totalD=ds.reduce((a,b)=>a+b,0),totalN=ns.reduce((a,b)=>a+b,0);
+  const pbar=totalD/totalN;
+  const ucls=ns.map(ni=>Math.min(1,pbar+3*Math.sqrt(pbar*(1-pbar)/ni)));
+  const lcls=ns.map(ni=>Math.max(0,pbar-3*Math.sqrt(pbar*(1-pbar)/ni)));
+  $('pchart-stats').innerHTML=[statBox('p̄',round(pbar,5),'text-qblue-300'),statBox('Total Inspected',totalN,'text-white'),statBox('Total NC',totalD,'text-qred-400'),statBox('% NC',round(pbar*100,2)+'%','text-qamber-400')].join('');
+  const labels=ps.map((_,i)=>''+(i+1));
+  controlChart('pchart-chart',labels,ps,null,pbar,null,'P Chart',ucls,lcls);
+  $('pchart-results').classList.remove('hidden');reIcon();
+}
+buildPChartTable();
+$('pchart-addrow').addEventListener('click',()=>{pchartRows++;buildPChartTable();});
+$('pchart-calc').addEventListener('click',calcPChart);
+$('pchart-clear').addEventListener('click',()=>{if(confirm('Clear?')){pchartRows=10;buildPChartTable();$('pchart-results').classList.add('hidden');}});
+
+/* ========== SPC: C CHART ========== */
+let cchartRows=15;
+function buildCChartTable(){
+  let html='';for(let i=0;i<cchartRows;i++){
+    html+=`<tr><td class="text-center text-xs font-semibold">${i+1}</td><td><input type="number" class="data-input cchart-ci" data-row="${i}" min="0"></td></tr>`;
+  }
+  $('cchart-tbody').innerHTML=html;
+}
+function calcCChart(){
+  const cs=[];
+  for(let i=0;i<cchartRows;i++){const v=parseFloat(qs(`.cchart-ci[data-row="${i}"]`)?.value);if(!isNaN(v))cs.push(v);}
+  if(cs.length<2)return alert('Need at least 2 subgroups.');
+  const cbar=mean(cs);
+  const ucl=cbar+3*Math.sqrt(cbar), lcl=Math.max(0,cbar-3*Math.sqrt(cbar));
+  $('cchart-stats').innerHTML=[statBox('c̄',round(cbar,3),'text-qblue-300'),statBox('UCL',round(ucl,3),'text-qred-400'),statBox('LCL',round(lcl,3),'text-qred-400')].join('');
+  controlChart('cchart-chart',cs.map((_,i)=>''+(i+1)),cs,ucl,cbar,lcl,'C Chart');
+  $('cchart-results').classList.remove('hidden');reIcon();
+}
+buildCChartTable();
+$('cchart-addrow').addEventListener('click',()=>{cchartRows++;buildCChartTable();});
+$('cchart-calc').addEventListener('click',calcCChart);
+$('cchart-clear').addEventListener('click',()=>{if(confirm('Clear?')){cchartRows=15;buildCChartTable();$('cchart-results').classList.add('hidden');}});
+
+/* ========== SPC: Cp/Cpk CALCULATOR ========== */
+function calcCpk(){
+  let vals=[], xbar, sigma, n;
+  const raw=$('cpk-raw').value.replace(/\n/g,',').split(',').map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v));
+  if(raw.length>=2){vals=raw;xbar=mean(vals);sigma=stdev(vals);n=vals.length;}
+  else{xbar=parseFloat($('cpk-mean').value);sigma=parseFloat($('cpk-sigma').value);n=parseInt($('cpk-n').value);if(isNaN(xbar)||isNaN(sigma)||isNaN(n))return alert('Provide raw data or statistics.');}
+  const lsl=parseFloat($('cpk-lsl').value),usl=parseFloat($('cpk-usl').value);
+  if(isNaN(lsl)||isNaN(usl))return alert('LSL and USL are required.');
+  const target=parseFloat($('cpk-target').value);
+  const cp=round((usl-lsl)/(6*sigma),3),cpu=round((usl-xbar)/(3*sigma),3),cpl=round((xbar-lsl)/(3*sigma),3),cpk=round(Math.min(cpu,cpl),3);
+  const sigmaO=vals.length?stdevPop(vals):sigma;
+  const pp=round((usl-lsl)/(6*sigmaO),3),ppk=round(Math.min((usl-xbar)/(3*sigmaO),(xbar-lsl)/(3*sigmaO)),3);
+  const pctAbove=round((1-normCDF((usl-xbar)/sigma))*100,4);
+  const pctBelow=round(normCDF((lsl-xbar)/sigma)*100,4);
+  const pctTotal=round(pctAbove+pctBelow,4);
+  const dpmo=round(pctTotal*10000,0);
+  const sigmaLvl=round(cpk*3,2);
+  $('cpk-procstats').innerHTML=[statBox('n',n,'text-white'),statBox('Mean',round(xbar,4),'text-qblue-300'),statBox('Std Dev',round(sigma,4),'text-qblue-300'),statBox('Min',vals.length?round(Math.min(...vals),4):'—','text-navy-300'),statBox('Max',vals.length?round(Math.max(...vals),4):'—','text-navy-300'),statBox('Range',vals.length?round(range(vals),4):'—','text-navy-300')].join('');
+  let cpmHtml='';
+  if(!isNaN(target)){const cpm=round((usl-lsl)/(6*Math.sqrt(sigma*sigma+(xbar-target)*(xbar-target))),3);cpmHtml=`<tr><td class="px-3 py-1.5">Cpm</td><td class="px-3 py-1.5 font-mono">${cpm}</td><td class="px-3 py-1.5">${capBadge(cpm)}</td></tr>`;}
+  $('cpk-indices').innerHTML=`<table class="data-table"><thead><tr><th>Index</th><th>Value</th><th>Rating</th></tr></thead><tbody>
+    <tr><td class="px-3 py-1.5">Cp</td><td class="px-3 py-1.5 font-mono ${capColor(cp)}">${cp}</td><td class="px-3 py-1.5">${capBadge(cp)}</td></tr>
+    <tr><td class="px-3 py-1.5">CPU</td><td class="px-3 py-1.5 font-mono">${cpu}</td><td class="px-3 py-1.5">${capBadge(cpu)}</td></tr>
+    <tr><td class="px-3 py-1.5">CPL</td><td class="px-3 py-1.5 font-mono">${cpl}</td><td class="px-3 py-1.5">${capBadge(cpl)}</td></tr>
+    <tr><td class="px-3 py-1.5">Cpk</td><td class="px-3 py-1.5 font-mono ${capColor(cpk)}">${cpk}</td><td class="px-3 py-1.5">${capBadge(cpk)}</td></tr>
+    <tr><td class="px-3 py-1.5">Pp</td><td class="px-3 py-1.5 font-mono">${pp}</td><td class="px-3 py-1.5">${capBadge(pp)}</td></tr>
+    <tr><td class="px-3 py-1.5">Ppk</td><td class="px-3 py-1.5 font-mono">${ppk}</td><td class="px-3 py-1.5">${capBadge(ppk)}</td></tr>
+    ${cpmHtml}
+    <tr><td class="px-3 py-1.5">% Out (Above)</td><td class="px-3 py-1.5 font-mono text-qred-400">${pctAbove}%</td><td></td></tr>
+    <tr><td class="px-3 py-1.5">% Out (Below)</td><td class="px-3 py-1.5 font-mono text-qred-400">${pctBelow}%</td><td></td></tr>
+    <tr><td class="px-3 py-1.5">% Out (Total)</td><td class="px-3 py-1.5 font-mono text-qred-400">${pctTotal}%</td><td></td></tr>
+    <tr><td class="px-3 py-1.5">DPMO</td><td class="px-3 py-1.5 font-mono">${dpmo}</td><td></td></tr>
+    <tr><td class="px-3 py-1.5">Sigma Level</td><td class="px-3 py-1.5 font-mono text-qblue-300">${sigmaLvl}</td><td></td></tr>
+  </tbody></table>`;
+  // Bell curve
+  const pts=100;const xMin=xbar-4*sigma,xMax=xbar+4*sigma;const step=(xMax-xMin)/pts;
+  const bellX=[],bellY=[];for(let i=0;i<=pts;i++){const x=xMin+i*step;bellX.push(round(x,2));bellY.push(round(normPDF(x,xbar,sigma),6));}
+  makeChart('cpk-bellcurve',{type:'line',data:{labels:bellX,datasets:[{label:'Normal Dist.',data:bellY,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.1)',fill:true,pointRadius:0,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},annotation:{}},scales:{x:{ticks:{color:'#64748b',font:{size:8},maxTicksLimit:10},grid:{color:'rgba(71,85,105,0.2)'}},y:{ticks:{color:'#64748b',font:{size:8}},grid:{color:'rgba(71,85,105,0.2)'}}}}});
+  // Histogram
+  if(vals.length){
+    const bins=Math.min(20,Math.max(5,Math.ceil(Math.sqrt(vals.length))));
+    const mn=Math.min(...vals),mx=Math.max(...vals);const bw=(mx-mn)/bins||1;
+    const counts=Array(bins).fill(0);const binLabels=[];
+    for(let i=0;i<bins;i++){const lo=mn+i*bw;binLabels.push(round(lo+bw/2,2));vals.forEach(v=>{if(v>=lo&&(i===bins-1?v<=lo+bw:v<lo+bw))counts[i]++;});}
+    const barColors=binLabels.map(x=>(x<lsl||x>usl)?'rgba(239,68,68,0.7)':'rgba(59,130,246,0.7)');
+    makeChart('cpk-histogram',{type:'bar',data:{labels:binLabels,datasets:[{label:'Frequency',data:counts,backgroundColor:barColors,borderRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#64748b',font:{size:8}},grid:{display:false}},y:{ticks:{color:'#64748b',font:{size:8}},grid:{color:'rgba(71,85,105,0.2)'}}}}});
+  }
+  $('cpk-results').classList.remove('hidden');reIcon();
+}
+$('cpk-calc').addEventListener('click',calcCpk);
+$('cpk-clear').addEventListener('click',()=>{if(confirm('Clear?')){$('cpk-raw').value='';['cpk-mean','cpk-sigma','cpk-n','cpk-lsl','cpk-usl','cpk-target'].forEach(id=>{$(id).value='';});$('cpk-results').classList.add('hidden');}});
+
+/* ========== MSA: GAUGE R&R AVG/RANGE ========== */
+function buildGRRTable(){
+  const p=parseInt($('grr-parts').value)||10, o=parseInt($('grr-ops').value)||3, r=parseInt($('grr-trials').value)||2;
+  let html='<table class="data-table"><thead><tr><th>Part</th>';
+  for(let op=1;op<=o;op++)for(let t=1;t<=r;t++)html+=`<th>Op${op} T${t}</th>`;
+  html+='</tr></thead><tbody>';
+  for(let i=0;i<p;i++){
+    html+=`<tr><td class="text-center font-semibold text-xs">${i+1}</td>`;
+    for(let op=0;op<o;op++)for(let t=0;t<r;t++)html+=`<td><input type="number" class="data-input grr-cell" data-part="${i}" data-op="${op}" data-trial="${t}" step="any"></td>`;
+    html+='</tr>';
+  }
+  html+='</tbody></table>';
+  $('grr-table-wrap').innerHTML=html;
+}
+function calcGRR(){
+  const p=parseInt($('grr-parts').value)||10, o=parseInt($('grr-ops').value)||3, r=parseInt($('grr-trials').value)||2;
+  const tol=parseFloat($('grr-tol').value);
+  const data=[];
+  for(let i=0;i<p;i++){data[i]=[];for(let op=0;op<o;op++){data[i][op]=[];for(let t=0;t<r;t++){const v=parseFloat(qs(`.grr-cell[data-part="${i}"][data-op="${op}"][data-trial="${t}"]`)?.value);if(isNaN(v))return alert('Fill all cells.');data[i][op][t]=v;}}}
+  // Operator averages and ranges
+  const opAvgs=[], opRbars=[];
+  for(let op=0;op<o;op++){
+    let allVals=[], ranges=[];
+    for(let i=0;i<p;i++){const trials=data[i][op];allVals.push(...trials);ranges.push(Math.max(...trials)-Math.min(...trials));}
+    opAvgs.push(mean(allVals));opRbars.push(mean(ranges));
+  }
+  const Rbar=mean(opRbars);
+  const xDiff=Math.max(...opAvgs)-Math.min(...opAvgs);
+  const k1=K1[r]||4.56, k2=K2[o]||2.70;
+  const EV=Rbar*k1;
+  const avSq=(xDiff*k2)**2 - (EV**2/(p*r));
+  const AV=Math.sqrt(Math.max(0,avSq));
+  const GRR=Math.sqrt(EV**2+AV**2);
+  // Part variation
+  const partAvgs=[];for(let i=0;i<p;i++){let all=[];for(let op=0;op<o;op++)all.push(...data[i][op]);partAvgs.push(mean(all));}
+  const Rp=Math.max(...partAvgs)-Math.min(...partAvgs);
+  const k3=K3[p]||1.62;
+  const PV=Rp*k3;
+  const TV=Math.sqrt(GRR**2+PV**2);
+  const pctEV=round(EV/TV*100,1),pctAV=round(AV/TV*100,1),pctGRR=round(GRR/TV*100,1),pctPV=round(PV/TV*100,1);
+  const ndc=Math.floor(1.41*(PV/GRR));
+  const pctTol=!isNaN(tol)?round(GRR/tol*6*100,1):null;
+  // Summary table
+  $('grr-summary').innerHTML=`<table class="data-table"><thead><tr><th>Source</th><th>Std Dev (σ)</th><th>Study Var (6σ)</th><th>% Study Var</th>${pctTol!==null?'<th>% Tolerance</th>':''}</tr></thead><tbody>
+    <tr><td>EV (Repeatability)</td><td class="font-mono">${round(EV,4)}</td><td class="font-mono">${round(EV*6,4)}</td><td class="font-mono">${pctEV}%</td>${pctTol!==null?`<td class="font-mono">${round(EV*6/tol*100,1)}%</td>`:''}</tr>
+    <tr><td>AV (Reproducibility)</td><td class="font-mono">${round(AV,4)}</td><td class="font-mono">${round(AV*6,4)}</td><td class="font-mono">${pctAV}%</td>${pctTol!==null?`<td class="font-mono">${round(AV*6/tol*100,1)}%</td>`:''}</tr>
+    <tr class="font-semibold"><td>GRR</td><td class="font-mono">${round(GRR,4)}</td><td class="font-mono">${round(GRR*6,4)}</td><td class="font-mono">${pctGRR}%</td>${pctTol!==null?`<td class="font-mono">${pctTol}%</td>`:''}</tr>
+    <tr><td>PV (Part Variation)</td><td class="font-mono">${round(PV,4)}</td><td class="font-mono">${round(PV*6,4)}</td><td class="font-mono">${pctPV}%</td>${pctTol!==null?`<td class="font-mono">${round(PV*6/tol*100,1)}%</td>`:''}</tr>
+    <tr class="font-semibold"><td>TV (Total)</td><td class="font-mono">${round(TV,4)}</td><td class="font-mono">${round(TV*6,4)}</td><td class="font-mono">100%</td>${pctTol!==null?`<td class="font-mono">${round(TV*6/tol*100,1)}%</td>`:''}</tr>
+  </tbody></table>`;
+  const grrClass=pctGRR<10?'badge-green':pctGRR<=30?'badge-amber':'badge-red';
+  const grrText=pctGRR<10?'ACCEPTABLE':pctGRR<=30?'MARGINAL':'UNACCEPTABLE';
+  $('grr-verdict').innerHTML=`<p class="text-xs text-navy-400 mb-1">%GRR (Study Variation)</p><span class="badge text-lg px-4 py-2 ${grrClass}">${pctGRR}% — ${grrText}</span>`;
+  const ndcClass=ndc>=5?'badge-green':ndc>=3?'badge-amber':'badge-red';
+  $('grr-ndc').innerHTML=`<p class="text-xs text-navy-400 mb-1">Number of Distinct Categories (ndc)</p><span class="badge text-lg px-4 py-2 ${ndcClass}">${ndc} ${ndc>=5?'(≥5 OK)':'(Needs ≥5)'}</span>`;
+  // Charts
+  makeChart('grr-bar',{type:'bar',data:{labels:['EV','AV','PV'],datasets:[{label:'Study Var (6σ)',data:[round(EV*6,2),round(AV*6,2),round(PV*6,2)],backgroundColor:['#3b82f6','#f59e0b','#22c55e'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(71,85,105,0.2)'}}}}});
+  makeChart('grr-pie',{type:'doughnut',data:{labels:['EV','AV','PV'],datasets:[{data:[round(EV**2,4),round(AV**2,4),round(PV**2,4)],backgroundColor:['#3b82f6','#f59e0b','#22c55e']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10}}}}}});
+  makeChart('grr-rbar',{type:'bar',data:{labels:opRbars.map((_,i)=>'Op '+(i+1)),datasets:[{label:'R̄',data:opRbars.map(v=>round(v,4)),backgroundColor:'#f59e0b',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(71,85,105,0.2)'}}}}});
+  $('grr-results').classList.remove('hidden');reIcon();
+}
+$('grr-gen-table').addEventListener('click',buildGRRTable);
+$('grr-calc').addEventListener('click',calcGRR);
+$('grr-clear').addEventListener('click',()=>{if(confirm('Clear?')){$('grr-table-wrap').innerHTML='';$('grr-results').classList.add('hidden');}});
+
+/* ========== MSA: ANOVA ========== */
+function buildAnovaTable(){
+  const p=parseInt($('anova-parts').value)||10,o=parseInt($('anova-ops').value)||3,r=parseInt($('anova-trials').value)||2;
+  let html='<table class="data-table"><thead><tr><th>Part</th>';
+  for(let op=1;op<=o;op++)for(let t=1;t<=r;t++)html+=`<th>Op${op} T${t}</th>`;
+  html+='</tr></thead><tbody>';
+  for(let i=0;i<p;i++){html+=`<tr><td class="text-center font-semibold text-xs">${i+1}</td>`;for(let op=0;op<o;op++)for(let t=0;t<r;t++)html+=`<td><input type="number" class="data-input anova-cell" data-part="${i}" data-op="${op}" data-trial="${t}" step="any"></td>`;html+='</tr>';}
+  html+='</tbody></table>';$('anova-table-wrap').innerHTML=html;
+}
+function calcANOVA(){
+  const p=parseInt($('anova-parts').value)||10,o=parseInt($('anova-ops').value)||3,r=parseInt($('anova-trials').value)||2;
+  const data=[];let grandSum=0,N=0;
+  for(let i=0;i<p;i++){data[i]=[];for(let op=0;op<o;op++){data[i][op]=[];for(let t=0;t<r;t++){const v=parseFloat(qs(`.anova-cell[data-part="${i}"][data-op="${op}"][data-trial="${t}"]`)?.value);if(isNaN(v))return alert('Fill all cells.');data[i][op][t]=v;grandSum+=v;N++;}}}
+  const GM=grandSum/N;
+  // Part means
+  const partMeans=[];for(let i=0;i<p;i++){let s=0,c=0;for(let op=0;op<o;op++)for(let t=0;t<r;t++){s+=data[i][op][t];c++;}partMeans.push(s/c);}
+  // Op means
+  const opMeans=[];for(let op=0;op<o;op++){let s=0,c=0;for(let i=0;i<p;i++)for(let t=0;t<r;t++){s+=data[i][op][t];c++;}opMeans.push(s/c);}
+  // Cell means
+  const cellMeans=[];for(let i=0;i<p;i++){cellMeans[i]=[];for(let op=0;op<o;op++){let s=0;for(let t=0;t<r;t++)s+=data[i][op][t];cellMeans[i][op]=s/r;}}
+  // SS
+  let SSparts=0;partMeans.forEach(m=>{SSparts+=o*r*(m-GM)**2;});
+  let SSops=0;opMeans.forEach(m=>{SSops+=p*r*(m-GM)**2;});
+  let SSinteraction=0;for(let i=0;i<p;i++)for(let op=0;op<o;op++)SSinteraction+=r*(cellMeans[i][op]-partMeans[i]-opMeans[op]+GM)**2;
+  let SSequip=0;for(let i=0;i<p;i++)for(let op=0;op<o;op++)for(let t=0;t<r;t++)SSequip+=(data[i][op][t]-cellMeans[i][op])**2;
+  const SSTotal=SSparts+SSops+SSinteraction+SSequip;
+  const dfParts=p-1,dfOps=o-1,dfInt=(p-1)*(o-1),dfEquip=p*o*(r-1),dfTotal=N-1;
+  const MSparts=SSparts/dfParts,MSops=SSops/dfOps,MSint=SSinteraction/dfInt,MSequip=SSequip/dfEquip;
+  const Fparts=MSparts/MSint,Fops=MSops/MSint,Fint=MSint/MSequip;
+  const intSig=Fint>2;
+  // Variance components
+  let sigEquip=MSequip;
+  let sigInt=intSig?Math.max(0,(MSint-MSequip)/r):0;
+  let sigOps=Math.max(0,(MSops-(intSig?MSint:MSequip))/(p*r));
+  let sigParts=Math.max(0,(MSparts-(intSig?MSint:MSequip))/(o*r));
+  const sigGRR=sigEquip+sigOps+(intSig?sigInt:0);
+  const sigTotal=sigGRR+sigParts;
+  const pctGRR=round(sigGRR/sigTotal*100,1);
+  const ndc=Math.floor(1.41*Math.sqrt(sigParts/sigGRR));
+  $('anova-table').innerHTML=`<table class="data-table"><thead><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>F</th><th>Sig?</th></tr></thead><tbody>
+    <tr><td>Parts</td><td class="font-mono">${round(SSparts,4)}</td><td>${dfParts}</td><td class="font-mono">${round(MSparts,4)}</td><td class="font-mono">${round(Fparts,2)}</td><td>${Fparts>2?'<span class="badge badge-green">Yes</span>':'No'}</td></tr>
+    <tr><td>Operators</td><td class="font-mono">${round(SSops,4)}</td><td>${dfOps}</td><td class="font-mono">${round(MSops,4)}</td><td class="font-mono">${round(Fops,2)}</td><td>${Fops>2?'<span class="badge badge-red">Yes</span>':'No'}</td></tr>
+    <tr><td>Parts × Ops</td><td class="font-mono">${round(SSinteraction,4)}</td><td>${dfInt}</td><td class="font-mono">${round(MSint,4)}</td><td class="font-mono">${round(Fint,2)}</td><td>${intSig?'<span class="badge badge-amber">Yes</span>':'No'}</td></tr>
+    <tr><td>Equipment</td><td class="font-mono">${round(SSequip,4)}</td><td>${dfEquip}</td><td class="font-mono">${round(MSequip,4)}</td><td>—</td><td>—</td></tr>
+    <tr class="font-semibold"><td>Total</td><td class="font-mono">${round(SSTotal,4)}</td><td>${dfTotal}</td><td>—</td><td>—</td><td>—</td></tr>
+  </tbody></table>`;
+  $('anova-variance').innerHTML=`<table class="data-table"><thead><tr><th>Source</th><th>Variance (σ²)</th><th>Std Dev (σ)</th><th>% Contribution</th></tr></thead><tbody>
+    <tr><td>Equipment (Repeatability)</td><td class="font-mono">${round(sigEquip,6)}</td><td class="font-mono">${round(Math.sqrt(sigEquip),4)}</td><td class="font-mono">${round(sigEquip/sigTotal*100,1)}%</td></tr>
+    <tr><td>Operators (Reproducibility)</td><td class="font-mono">${round(sigOps,6)}</td><td class="font-mono">${round(Math.sqrt(sigOps),4)}</td><td class="font-mono">${round(sigOps/sigTotal*100,1)}%</td></tr>
+    ${intSig?`<tr><td>Interaction</td><td class="font-mono">${round(sigInt,6)}</td><td class="font-mono">${round(Math.sqrt(sigInt),4)}</td><td class="font-mono">${round(sigInt/sigTotal*100,1)}%</td></tr>`:''}
+    <tr class="font-semibold text-qamber-400"><td>GRR</td><td class="font-mono">${round(sigGRR,6)}</td><td class="font-mono">${round(Math.sqrt(sigGRR),4)}</td><td class="font-mono">${pctGRR}%</td></tr>
+    <tr><td>Part Variation</td><td class="font-mono">${round(sigParts,6)}</td><td class="font-mono">${round(Math.sqrt(sigParts),4)}</td><td class="font-mono">${round(sigParts/sigTotal*100,1)}%</td></tr>
+  </tbody></table>`;
+  const gC=pctGRR<10?'badge-green':pctGRR<=30?'badge-amber':'badge-red';
+  $('anova-verdict').innerHTML=`<p class="text-xs text-navy-400 mb-1">%GRR</p><span class="badge text-lg px-4 py-2 ${gC}">${pctGRR}% — ${pctGRR<10?'ACCEPTABLE':pctGRR<=30?'MARGINAL':'UNACCEPTABLE'}</span>`;
+  const nC=ndc>=5?'badge-green':ndc>=3?'badge-amber':'badge-red';
+  $('anova-ndc').innerHTML=`<p class="text-xs text-navy-400 mb-1">ndc</p><span class="badge text-lg px-4 py-2 ${nC}">${ndc}</span>`;
+  $('anova-results').classList.remove('hidden');reIcon();
+}
+$('anova-gen-table').addEventListener('click',buildAnovaTable);
+$('anova-calc').addEventListener('click',calcANOVA);
+$('anova-clear').addEventListener('click',()=>{if(confirm('Clear?')){$('anova-table-wrap').innerHTML='';$('anova-results').classList.add('hidden');}});
+
+/* ========== MSA: BIAS STUDY ========== */
+function calcBias(){
+  const ref=parseFloat($('bias-ref').value);if(isNaN(ref))return alert('Enter reference value.');
+  const tol=parseFloat($('bias-tol').value);
+  const vals=$('bias-data').value.replace(/\n/g,',').split(',').map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v));
+  if(vals.length<3)return alert('Enter at least 3 measurements.');
+  const n=vals.length, xbar=mean(vals), sigma=stdev(vals);
+  const bias=xbar-ref, sigmaBias=sigma/Math.sqrt(n);
+  const t=bias/sigmaBias, tc=tCritical(n-1);
+  const sig=Math.abs(t)>tc;
+  const biasPct=!isNaN(tol)?round(Math.abs(bias)/tol*100,2):null;
+  $('bias-stats').innerHTML=[statBox('Ref Value',round(ref,4),'text-qgreen-400'),statBox('X̄',round(xbar,4),'text-qblue-300'),statBox('Bias',round(bias,4),sig?'text-qred-400':'text-qgreen-400'),statBox('σ',round(sigma,4),'text-navy-300'),statBox('σ_bias',round(sigmaBias,4),'text-navy-300'),statBox('t-stat',round(t,3),'text-qamber-400'),statBox('t-critical',round(tc,3),'text-navy-300'),statBox('n',n,'text-white')].join('');
+  const vClass=sig?'text-qred-400':'text-qgreen-400';
+  $('bias-verdict').innerHTML=`<span class="text-lg font-bold ${vClass}">${sig?'⚠ Significant Bias — Gauge Requires Adjustment':'✓ No Significant Bias Detected'}</span>${biasPct!==null?`<p class="text-sm text-navy-400 mt-1">Bias % of Tolerance: ${biasPct}%</p>`:''}`;
+  // Run chart
+  controlChart('bias-runchart',vals.map((_,i)=>''+(i+1)),vals,null,ref,null,'Run Chart');
+  // Draw ref and xbar — we add them as extra datasets
+  if(charts['bias-runchart']){
+    charts['bias-runchart'].data.datasets.push({label:'Reference',data:Array(n).fill(ref),borderColor:'#22c55e',borderWidth:2,pointRadius:0,borderDash:[6,3],fill:false});
+    charts['bias-runchart'].data.datasets.push({label:'X̄',data:Array(n).fill(xbar),borderColor:'#3b82f6',borderWidth:2,pointRadius:0,borderDash:[3,3],fill:false});
+    charts['bias-runchart'].update();
+  }
+  // Histogram
+  const bins=Math.min(15,Math.max(5,Math.ceil(Math.sqrt(n))));
+  const mn=Math.min(...vals),mx=Math.max(...vals);const bw=(mx-mn)/bins||1;
+  const counts=Array(bins).fill(0);const binLabels=[];
+  for(let i=0;i<bins;i++){const lo=mn+i*bw;binLabels.push(round(lo+bw/2,2));vals.forEach(v=>{if(v>=lo&&(i===bins-1?v<=lo+bw:v<lo+bw))counts[i]++;});}
+  makeChart('bias-histogram',{type:'bar',data:{labels:binLabels,datasets:[{label:'Freq',data:counts,backgroundColor:'rgba(245,158,11,0.6)',borderRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#64748b',font:{size:8}},grid:{display:false}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(71,85,105,0.2)'}}}}});
+  $('bias-results').classList.remove('hidden');reIcon();
+}
+$('bias-calc').addEventListener('click',calcBias);
+$('bias-clear').addEventListener('click',()=>{if(confirm('Clear?')){$('bias-data').value='';$('bias-ref').value='';$('bias-results').classList.add('hidden');}});
+
+/* ========== MSA: LINEARITY STUDY ========== */
+function buildLinTable(){
+  const n=parseInt($('lin-refs').value)||5;
+  let html='<table class="data-table"><thead><tr><th>Ref Value</th>';
+  for(let j=1;j<=10;j++)html+=`<th>Meas ${j}</th>`;
+  html+='<th class="bg-navy-600">Avg Bias</th></tr></thead><tbody>';
+  for(let i=0;i<n;i++){html+=`<tr><td><input type="number" class="data-input lin-ref" data-row="${i}" step="any" style="width:75px"></td>`;for(let j=0;j<10;j++)html+=`<td><input type="number" class="data-input lin-meas" data-row="${i}" data-col="${j}" step="any"></td>`;html+=`<td class="text-center text-xs font-mono bg-navy-700" id="lin-bias-${i}">—</td></tr>`;}
+  html+='</tbody></table>';$('lin-table-wrap').innerHTML=html;
+}
+function calcLinearity(){
+  const nRefs=parseInt($('lin-refs').value)||5, tol=parseFloat($('lin-tol').value);
+  const refVals=[], biases=[];
+  for(let i=0;i<nRefs;i++){
+    const ref=parseFloat(qs(`.lin-ref[data-row="${i}"]`)?.value);if(isNaN(ref))continue;
+    const meas=[];for(let j=0;j<10;j++){const v=parseFloat(qs(`.lin-meas[data-row="${i}"][data-col="${j}"]`)?.value);if(!isNaN(v))meas.push(v);}
+    if(meas.length<2)continue;
+    const bias=mean(meas)-ref;refVals.push(ref);biases.push(bias);
+    if($('lin-bias-'+i))$('lin-bias-'+i).textContent=round(bias,4);
+  }
+  if(refVals.length<2)return alert('Need at least 2 reference points with data.');
+  // Linear regression
+  const xm=mean(refVals),ym=mean(biases);
+  let ssxy=0,ssxx=0;for(let i=0;i<refVals.length;i++){ssxy+=(refVals[i]-xm)*(biases[i]-ym);ssxx+=(refVals[i]-xm)**2;}
+  const b1=ssxx?ssxy/ssxx:0, b0=ym-b1*xm;
+  let ssRes=0,ssTot=0;for(let i=0;i<biases.length;i++){ssRes+=(biases[i]-(b0+b1*refVals[i]))**2;ssTot+=(biases[i]-ym)**2;}
+  const r2=ssTot?1-ssRes/ssTot:0;
+  const linearity=Math.abs(b1)*(Math.max(...refVals)-Math.min(...refVals));
+  const pctLin=!isNaN(tol)?round(linearity/tol*100,2):null;
+  $('lin-stats').innerHTML=[statBox('Slope (b1)',round(b1,5),'text-qamber-400'),statBox('Intercept (b0)',round(b0,4),'text-navy-300'),statBox('R²',round(r2,4),'text-qblue-300'),statBox('Linearity',round(linearity,4),'text-navy-300'),statBox('%Linearity',pctLin!==null?pctLin+'%':'—','text-navy-300')].join('');
+  const ok=Math.abs(b1)<0.05&&r2<0.5;
+  $('lin-verdict').innerHTML=`<span class="text-lg font-bold ${ok?'text-qgreen-400':'text-qred-400'}">${ok?'✓ Linearity Acceptable':'⚠ Linearity Issue Detected'}</span>`;
+  // Chart
+  const minR=Math.min(...refVals),maxR=Math.max(...refVals);
+  const regLine=refVals.map(x=>round(b0+b1*x,4));
+  makeChart('lin-chart',{type:'scatter',data:{datasets:[{label:'Bias',data:refVals.map((x,i)=>({x,y:biases[i]})),backgroundColor:'#f59e0b',pointRadius:6},{label:'Regression',data:[{x:minR,y:b0+b1*minR},{x:maxR,y:b0+b1*maxR}],type:'line',borderColor:'#ef4444',borderWidth:2,pointRadius:0,fill:false},{label:'Zero Bias',data:[{x:minR,y:0},{x:maxR,y:0}],type:'line',borderColor:'#22c55e',borderDash:[5,5],borderWidth:1.5,pointRadius:0,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10}}}},scales:{x:{title:{display:true,text:'Reference Value',color:'#94a3b8'},ticks:{color:'#64748b'},grid:{color:'rgba(71,85,105,0.2)'}},y:{title:{display:true,text:'Bias',color:'#94a3b8'},ticks:{color:'#64748b'},grid:{color:'rgba(71,85,105,0.2)'}}}}});
+  $('lin-results').classList.remove('hidden');reIcon();
+}
+$('lin-gen-table').addEventListener('click',buildLinTable);
+$('lin-calc').addEventListener('click',calcLinearity);
+$('lin-clear').addEventListener('click',()=>{if(confirm('Clear?')){$('lin-table-wrap').innerHTML='';$('lin-results').classList.add('hidden');}});
+
+/* ========== RCA: 5-WHY ========== */
+function buildFiveWhys(){
+  let html='';
+  for(let i=1;i<=5;i++){
+    html+=`<div class="card border-l-4 border-qgreen-500/60"><div class="flex items-center gap-2 mb-2"><span class="badge badge-green">Why #${i}</span></div><textarea id="fw-why-${i}" rows="2" class="w-full text-sm" placeholder="Because..."></textarea></div>`;
+    if(i<5)html+=`<div class="text-center text-qgreen-500/50"><i data-lucide="arrow-down" class="w-5 h-5 inline"></i></div>`;
+  }
+  $('fw-whys').innerHTML=html;
+  for(let i=1;i<=5;i++){
+    $('fw-why-'+i).addEventListener('input',()=>{
+      const w5=$('fw-why-5').value;
+      $('fw-rootcause-text').textContent=w5||'Complete the 5-Why chain above to identify root cause.';
+    });
+  }
+  reIcon();
+}
+buildFiveWhys();
+// CA table
+let fwCACount=0;
+function addFWCA(){
+  fwCACount++;
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td class="text-center text-xs">${fwCACount}</td><td><input type="text" class="w-full text-xs" style="min-width:200px"></td><td><input type="text" class="w-full text-xs" style="min-width:100px"></td><td><input type="date" class="text-xs"></td><td><select class="text-xs"><option>Open</option><option>In Progress</option><option>Complete</option></select></td>`;
+  $('fw-ca-tbody').appendChild(tr);
+}
+$('fw-ca-add').addEventListener('click',addFWCA);
+addFWCA();
+$('fivewhy-clear').addEventListener('click',()=>{if(confirm('Clear?')){buildFiveWhys();$('fw-problem').value='';$('fw-title').value='';$('fw-ca-tbody').innerHTML='';fwCACount=0;addFWCA();}});
+$('fivewhy-print').addEventListener('click',()=>window.print());
+$('fivewhy-export').addEventListener('click',()=>{
+  let txt=`5-WHY ANALYSIS\n${'='.repeat(40)}\nTitle: ${$('fw-title').value}\nDate: ${$('fw-date').value}\nFacilitator: ${$('fw-facilitator').value}\nDept: ${$('fw-dept').value}\n\nPROBLEM: ${$('fw-problem').value}\n\n`;
+  for(let i=1;i<=5;i++)txt+=`Why #${i}: ${$('fw-why-'+i)?.value||''}\n`;
+  txt+=`\nROOT CAUSE: ${$('fw-rootcause-text').textContent}\nCategory: ${$('fw-6m').value}\n`;
+  const blob=new Blob([txt],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='5-Why-Analysis.txt';a.click();
+});
+
+/* ========== RCA: FISHBONE ========== */
+const fishCategories=[
+  {name:'Man (People)',color:'#3b82f6',key:'man'},
+  {name:'Machine (Equipment)',color:'#64748b',key:'machine'},
+  {name:'Method (Process)',color:'#f59e0b',key:'method'},
+  {name:'Material',color:'#22c55e',key:'material'},
+  {name:'Measurement',color:'#a855f7',key:'measurement'},
+  {name:'Environment',color:'#14b8a6',key:'environment'}
+];
+function buildFishbone(){
+  let html='';
+  fishCategories.forEach(cat=>{
+    html+=`<div class="card bg-navy-700 border-t-2" style="border-color:${cat.color}">
+      <h4 class="text-xs font-bold mb-2" style="color:${cat.color}">${cat.name}</h4>`;
+    for(let i=0;i<5;i++){
+      html+=`<input type="text" class="w-full mb-1 text-xs fish-cause" data-cat="${cat.key}" data-idx="${i}" placeholder="Cause ${i+1}">`;
+    }
+    html+=`</div>`;
+  });
+  $('fish-categories').innerHTML=html;
+  qsa('.fish-cause').forEach(inp=>{inp.addEventListener('input',drawFishbone);});
+}
+function drawFishbone(){
+  const canvas=$('fish-canvas');
+  const ctx=canvas.getContext('2d');
+  const w=canvas.width=canvas.offsetWidth;
+  const h=canvas.height=420;
+  ctx.clearRect(0,0,w,h);
+  const effect=$('fish-effect').value||'Effect';
+  // Spine
+  const spineY=h/2, spineX1=40, spineX2=w-160;
+  ctx.strokeStyle='#cbd5e1';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(spineX1,spineY);ctx.lineTo(spineX2,spineY);ctx.stroke();
+  // Arrow
+  ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.moveTo(spineX2,spineY-10);ctx.lineTo(spineX2+15,spineY);ctx.lineTo(spineX2,spineY+10);ctx.fill();
+  // Effect box
+  ctx.fillStyle='#1e293b';ctx.strokeStyle='#22c55e';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(spineX2+20,spineY-30,w-spineX2-30,60,8);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#22c55e';ctx.font='bold 11px Inter,sans-serif';ctx.textAlign='center';
+  const maxEffW=w-spineX2-50;
+  ctx.fillText(effect.substring(0,30),spineX2+20+(w-spineX2-30)/2,spineY+4,maxEffW);
+  // Bones
+  const topCats=fishCategories.slice(0,3), botCats=fishCategories.slice(3);
+  const boneLen=120;
+  const spacing=(spineX2-spineX1)/(3+1);
+  function drawBone(cat,xAttach,above){
+    const angle=above?-Math.PI/4:Math.PI/4;
+    const endX=xAttach-boneLen*Math.cos(Math.PI/4);
+    const endY=above?spineY-boneLen*Math.sin(Math.PI/4):spineY+boneLen*Math.sin(Math.PI/4);
+    ctx.strokeStyle=cat.color;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(xAttach,spineY);ctx.lineTo(endX,endY);ctx.stroke();
+    ctx.fillStyle=cat.color;ctx.font='bold 10px Inter,sans-serif';ctx.textAlign='center';
+    ctx.fillText(cat.name.split('(')[0].trim(),endX,above?endY-10:endY+15);
+    // Causes
+    const causes=[];
+    for(let i=0;i<5;i++){const inp=qs(`.fish-cause[data-cat="${cat.key}"][data-idx="${i}"]`);if(inp&&inp.value)causes.push(inp.value);}
+    causes.forEach((c,idx)=>{
+      const t=(idx+1)/(causes.length+1);
+      const cx=xAttach+(endX-xAttach)*t;
+      const cy=spineY+(endY-spineY)*t;
+      ctx.strokeStyle=cat.color+'80';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-30,above?cy-20:cy+20);ctx.stroke();
+      ctx.fillStyle='#e2e8f0';ctx.font='9px Inter,sans-serif';ctx.textAlign='right';
+      ctx.fillText(c.substring(0,20),cx-5,above?cy-22:cy+28);
+    });
+  }
+  topCats.forEach((cat,i)=>drawBone(cat,spineX1+spacing*(i+1),true));
+  botCats.forEach((cat,i)=>drawBone(cat,spineX1+spacing*(i+1),false));
+  // Summary table
+  let sumHtml='';
+  fishCategories.forEach(cat=>{
+    const causes=[];for(let i=0;i<5;i++){const inp=qs(`.fish-cause[data-cat="${cat.key}"][data-idx="${i}"]`);if(inp&&inp.value)causes.push(inp.value);}
+    sumHtml+=`<tr><td style="color:${cat.color}" class="font-semibold">${cat.name}</td><td class="text-center">${causes.length}</td><td class="text-xs">${causes[0]||'—'}</td></tr>`;
+  });
+  $('fish-summary').innerHTML=sumHtml;
+}
+buildFishbone();
+$('fish-effect').addEventListener('input',drawFishbone);
+setTimeout(drawFishbone,100);
+window.addEventListener('resize',drawFishbone);
+$('fish-clear').addEventListener('click',()=>{if(confirm('Clear?')){$('fish-effect').value='';buildFishbone();drawFishbone();}});
+$('fish-export').addEventListener('click',()=>{const canvas=$('fish-canvas');const a=document.createElement('a');a.download='fishbone-diagram.png';a.href=canvas.toDataURL();a.click();});
+
+/* ========== RCA: 8D REPORT ========== */
+// Auto report number
+$('d-reportnum').value='8D-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-001';
+// Progress
+function updateProgress(){
+  const disciplines=['D1','D2','D3','D4','D5','D6','D7','D8'];
+  const checks=[
+    ()=>$('d1-leader').value.trim(),
+    ()=>$('d2-what').value.trim(),
+    ()=>$('d3-tbody').children.length>0,
+    ()=>$('d4-verified').value.trim(),
+    ()=>$('d5-tbody').children.length>0,
+    ()=>$('d6-tbody').children.length>0,
+    ()=>$('d7-tbody').children.length>0,
+    ()=>$('d8-summary').value.trim()
+  ];
+  $('eightd-progress').innerHTML=disciplines.map((d,i)=>{
+    const done=checks[i]();
+    return `<div class="flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold ${done?'bg-qgreen-500/20 text-qgreen-400':'bg-navy-700 text-navy-500'}">${done?'✓':''} ${d}</div>`;
+  }).join('');
+}
+setInterval(updateProgress,2000);updateProgress();
+// D1 table
+let d1Count=0;
+function addD1(){d1Count++;const tr=document.createElement('tr');tr.innerHTML=`<td><input type="text" class="w-full text-xs" style="min-width:100px"></td><td><input type="text" class="w-full text-xs"></td><td><input type="text" class="w-full text-xs"></td><td><input type="text" class="w-full text-xs"></td>`;$('d1-tbody').appendChild(tr);}
+$('d1-add').addEventListener('click',addD1);addD1();addD1();
+// D3
+let d3Count=0;
+function addD3(){d3Count++;const tr=document.createElement('tr');tr.innerHTML=`<td class="text-center text-xs">${d3Count}</td><td><input type="text" class="w-full text-xs" style="min-width:180px"></td><td><input type="text" class="w-full text-xs"></td><td><input type="date" class="text-xs"></td><td><input type="date" class="text-xs"></td><td><select class="text-xs"><option>No</option><option>Yes</option></select></td>`;$('d3-tbody').appendChild(tr);}
+$('d3-add').addEventListener('click',addD3);addD3();
+// D4 mini 5-why
+let d4html='';for(let i=1;i<=5;i++){d4html+=`<div class="flex items-center gap-2"><span class="text-xs font-semibold text-qred-400 whitespace-nowrap">Why ${i}:</span><input type="text" class="w-full text-xs" id="d4-why-${i}" placeholder="Because..."></div>`;}
+$('d4-whys').innerHTML=d4html;
+// D5
+let d5Count=0;
+function addD5(){d5Count++;const tr=document.createElement('tr');tr.innerHTML=`<td class="text-center text-xs">${d5Count}</td><td><input type="text" class="w-full text-xs" style="min-width:180px"></td><td><select class="text-xs"><option>Occurrence</option><option>Escape</option><option>Both</option></select></td><td><input type="text" class="w-full text-xs"></td><td><input type="date" class="text-xs"></td><td><select class="text-xs"><option>Open</option><option>In Progress</option><option>Complete</option></select></td>`;$('d5-tbody').appendChild(tr);}
+$('d5-add').addEventListener('click',addD5);addD5();
+// D6
+let d6Count=0;
+function addD6(){d6Count++;const tr=document.createElement('tr');tr.innerHTML=`<td class="text-center text-xs">${d6Count}</td><td><input type="text" class="w-full text-xs" style="min-width:150px"></td><td><input type="date" class="text-xs"></td><td><input type="text" class="w-full text-xs"></td><td><select class="text-xs"><option>Pass</option><option>Fail</option></select></td>`;$('d6-tbody').appendChild(tr);}
+$('d6-add').addEventListener('click',addD6);addD6();
+// D7
+let d7Count=0;
+function addD7(){d7Count++;const tr=document.createElement('tr');tr.innerHTML=`<td class="text-center text-xs">${d7Count}</td><td><input type="text" class="w-full text-xs" style="min-width:180px"></td><td><input type="text" class="w-full text-xs"></td><td><input type="text" class="w-full text-xs"></td><td><input type="date" class="text-xs"></td><td><select class="text-xs"><option>Open</option><option>In Progress</option><option>Complete</option></select></td>`;$('d7-tbody').appendChild(tr);}
+$('d7-add').addEventListener('click',addD7);addD7();
+$('eightd-clear').addEventListener('click',()=>{if(confirm('Clear entire 8D report?'))location.reload();});
+$('eightd-print').addEventListener('click',()=>window.print());
+$('eightd-export').addEventListener('click',()=>{
+  let txt=`8D PROBLEM SOLVING REPORT\n${'='.repeat(50)}\nReport #: ${$('d-reportnum').value}\nDate: ${$('d-date').value}\nProduct: ${$('d-product').value}\nCustomer: ${$('d-customer').value}\n\nD2 - PROBLEM: ${$('d2-what').value}\nD4 - ROOT CAUSE: ${$('d4-verified').value}\nD8 - RESOLUTION: ${$('d8-summary').value}\nStatus: ${$('d8-status').value}\n`;
+  const blob=new Blob([txt],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='8D-Report.txt';a.click();
+});
+
+/* ========== RCA: PARETO ========== */
+let paretoRows=8;
+function buildParetoTable(){
+  let html='';for(let i=0;i<paretoRows;i++){
+    html+=`<tr><td><input type="text" class="w-full text-xs pareto-cat" data-row="${i}" placeholder="Category ${i+1}" style="min-width:120px"></td><td><input type="number" class="data-input pareto-count" data-row="${i}" min="0"></td><td class="text-center text-xs font-mono" id="pareto-pct-${i}">—</td><td class="text-center text-xs font-mono" id="pareto-cum-${i}">—</td></tr>`;
+  }
+  $('pareto-tbody').innerHTML=html;
+}
+function calcPareto(){
+  const entries=[];
+  for(let i=0;i<paretoRows;i++){
+    const cat=qs(`.pareto-cat[data-row="${i}"]`)?.value?.trim();
+    const cnt=parseFloat(qs(`.pareto-count[data-row="${i}"]`)?.value);
+    if(cat&&!isNaN(cnt)&&cnt>0)entries.push({cat,cnt});
+  }
+  if(entries.length<2)return alert('Enter at least 2 categories.');
+  entries.sort((a,b)=>b.cnt-a.cnt);
+  const total=entries.reduce((s,e)=>s+e.cnt,0);
+  let cum=0;
+  entries.forEach((e,i)=>{e.pct=round(e.cnt/total*100,1);cum+=e.pct;e.cum=round(cum,1);});
+  // Update table
+  $('pareto-tbody').innerHTML='';
+  entries.forEach((e,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input type="text" class="w-full text-xs pareto-cat" data-row="${i}" value="${e.cat}" style="min-width:120px"></td><td><input type="number" class="data-input pareto-count" data-row="${i}" value="${e.cnt}" min="0"></td><td class="text-center text-xs font-mono">${e.pct}%</td><td class="text-center text-xs font-mono">${e.cum}%</td>`;
+    $('pareto-tbody').appendChild(tr);
+  });
+  paretoRows=entries.length;
+  // Chart
+  const vital=entries.filter(e=>e.cum<=80||(entries.indexOf(e)===0));
+  const trivial=entries.filter(e=>!vital.includes(e));
+  const barColors=entries.map(e=>vital.includes(e)?'#3b82f6':'#64748b');
+  makeChart('pareto-chart',{type:'bar',data:{labels:entries.map(e=>e.cat),datasets:[{label:$('pareto-vallabel').value||'Count',data:entries.map(e=>e.cnt),backgroundColor:barColors,borderRadius:4,yAxisID:'y'},{label:'Cumulative %',data:entries.map(e=>e.cum),type:'line',borderColor:'#ef4444',backgroundColor:'transparent',borderWidth:2,pointRadius:4,pointBackgroundColor:'#ef4444',yAxisID:'y1',fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10}}},title:{display:true,text:$('pareto-title').value||'Pareto Analysis',color:'#cbd5e1',font:{size:13}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9}},grid:{display:false}},y:{position:'left',ticks:{color:'#64748b'},grid:{color:'rgba(71,85,105,0.2)'}},y1:{position:'right',min:0,max:100,ticks:{color:'#ef4444',callback:v=>v+'%'},grid:{display:false}}}}});
+  // Insights
+  $('pareto-insights').innerHTML=`<h3 class="text-sm font-semibold text-qgreen-400 mb-2">Pareto Insights</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="stat-box"><div class="label">Top Contributor</div><div class="value text-qblue-300 text-sm">${entries[0].cat} = ${entries[0].cnt} (${entries[0].pct}%)</div></div>
+      <div class="stat-box"><div class="label">Pareto Efficiency</div><div class="value text-qamber-400 text-sm">${vital.length} of ${entries.length} categories account for ~80%</div></div>
+    </div>
+    <div class="mt-3"><p class="text-xs text-navy-400 mb-1"><strong>Vital Few (≤80%):</strong> <span class="text-qblue-300">${vital.map(e=>e.cat).join(', ')}</span></p>
+    <p class="text-xs text-navy-400"><strong>Trivial Many (>80%):</strong> <span class="text-navy-400">${trivial.map(e=>e.cat).join(', ')||'None'}</span></p></div>`;
+  $('pareto-results').classList.remove('hidden');reIcon();
+}
+buildParetoTable();
+$('pareto-addrow').addEventListener('click',()=>{paretoRows++;buildParetoTable();});
+$('pareto-calc').addEventListener('click',calcPareto);
+$('pareto-clear').addEventListener('click',()=>{if(confirm('Clear?')){paretoRows=8;buildParetoTable();$('pareto-results').classList.add('hidden');}});
+$('pareto-exportcsv').addEventListener('click',()=>{
+  let csv='Category,Count\n';
+  for(let i=0;i<paretoRows;i++){
+    const cat=qs(`.pareto-cat[data-row="${i}"]`)?.value||'';
+    const cnt=qs(`.pareto-count[data-row="${i}"]`)?.value||'';
+    if(cat)csv+=`"${cat}",${cnt}\n`;
+  }
+  const blob=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pareto-data.csv';a.click();
+});
+
+/* ========== LOCAL STORAGE AUTOSAVE ========== */
+function saveData(key){try{localStorage.setItem('qms_'+key+'_ts',new Date().toISOString());}catch(e){}}
+
+/* ========== INITIAL SETUP ========== */
+setTimeout(()=>{reIcon();drawFishbone();},300);
+</script>
+</body>
+</html>
